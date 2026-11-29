@@ -6,12 +6,26 @@
   <title>สวนลุงนะ · SMART FARM MANAGEMENT SYSTEM</title>
   <link rel="manifest" href="./manifest.json"><link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg"><link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/favicon-64.png"><link rel="apple-touch-icon" href="./assets/icons/pwa-icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/reference-layout.css?v=2.2.0">
-  <script defer src="https://unpkg.com/mqtt@5.14.1/dist/mqtt.min.js"></script>
-  <script defer src="./js/config.js?v=2.2.0"></script><script defer src="./js/state.js?v=2.1.0"></script><script defer src="./js/mqtt.js?v=2.2.0"></script><script defer src="./js/command-flow.js?v=2.0.0"></script><script defer src="./js/sensor-alerts.js?v=2.0.0"></script><script defer src="./js/ai-config.js?v=2.2.0"></script><script defer src="./js/ai-assistant.js?v=2.1.0"></script><script defer src="./js/app.js?v=2.2.0"></script>
+  <link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/reference-layout.css?v=2.2.0"><link rel="stylesheet" href="./css/auth.css?v=1.0.0">
+  <script type="module" src="./js/auth-gate.js?v=1.0.0"></script>
 </head>
-<body>
-<div class="app-shell">
+<body data-auth-state="checking">
+  <main id="authGate" class="auth-gate" aria-labelledby="authTitle">
+    <section class="auth-card">
+      <div class="auth-brand"><img src="./assets/logo/suanlungna-icon.svg" alt=""><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></div>
+      <p class="eyebrow">INVITE-ONLY ACCESS</p>
+      <h1 id="authTitle">เข้าสู่ระบบสวน</h1>
+      <p class="auth-intro">ใช้บัญชี Email/Password ที่เจ้าของระบบสร้างและอนุมัติไว้เท่านั้น ไม่มีปุ่มสมัครสมาชิกสาธารณะ</p>
+      <form id="authForm" class="auth-form" hidden>
+        <label for="authEmailInput">อีเมล<input id="authEmailInput" name="email" type="email" autocomplete="username" required></label>
+        <label for="authPasswordInput">รหัสผ่าน<input id="authPasswordInput" name="password" type="password" autocomplete="current-password" required></label>
+        <button id="authSubmit" type="submit">เข้าสู่ระบบ</button>
+      </form>
+      <p id="authStatus" class="auth-status" role="status" aria-live="polite" data-state="info">กำลังเริ่มต้น Firebase Authentication…</p>
+      <p class="auth-limit-note">ข้อจำกัดปัจจุบัน: GitHub Pages ยังเผยแพร่ไฟล์ static ต่อสาธารณะ การเข้าสู่ระบบนี้เป็นด่าน UI และตรวจ role สำหรับหน้าเว็บเท่านั้น ยังไม่คุ้มครองไฟล์ต้นฉบับหรือบังคับสิทธิ์คำสั่ง MQTT ที่ broker</p>
+    </section>
+  </main>
+<div id="appShell" class="app-shell" hidden>
   <header class="topbar">
     <a class="brand topbar-brand" href="#home"><img src="./assets/logo/suanlungna-icon.svg" alt="สวนลุงนะ"><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></a>
     <div class="topbar-message"><span>ดูแลสวนได้ทุกที่</span><small>ชีวิตดีขึ้นทุกวัน</small></div>
@@ -19,6 +33,7 @@
       <span id="connection" class="connection-pill" data-state="offline"><i></i><span>ระบบออฟไลน์</span></span>
       <span class="header-updated">อัปเดตล่าสุด <b id="headerUpdated">ยังไม่มีข้อมูล</b></span>
       <button type="button" class="profile-chip" data-route="profile" aria-label="เปิดโปรไฟล์สวน"><img src="./assets/logo/suanlungna-icon.svg" alt=""><b>สวนลุงนะ</b><span aria-hidden="true">⌄</span></button>
+      <div id="authIdentity" class="auth-identity" hidden><span id="authIdentityEmail"></span><b id="authIdentityRole"></b><button id="logoutButton" type="button">ออกจากระบบ</button></div>
     </div>
   </header>
   <aside class="sidebar" aria-label="เมนูหลัก">
@@ -92,7 +107,7 @@
         <details class="system-step" open><summary><span class="step-number">1</span><span class="step-title"><b>การเชื่อมต่อ MQTT</b><small>ตั้งค่าข้อมูลสำหรับเชื่อมต่อกับ MQTT Broker</small></span><span class="step-arrow" aria-hidden="true">⌄</span></summary><div class="system-step-body">
           <div class="system-connection-status"><span class="system-status-dot" id="connectionHeroState">พร้อม</span><div><p class="eyebrow">สถานะการเชื่อมต่อ</p><b id="mqttAutoStatus">พร้อมเชื่อมต่อ</b><small id="mqttAutoDetail">รอ MQTT password สำหรับการเชื่อมต่อครั้งแรก</small></div></div>
           <div class="mqtt-config-grid"><div class="mqtt-config-item"><span>Broker WSS endpoint</span><output id="brokerHost" class="mqtt-static-value">wss://w1ee1d8d.ala.asia-southeast1.emqxsl.com:8084/mqtt</output></div><div class="mqtt-config-item"><span>MQTT username</span><output id="mqttUser" class="mqtt-static-value">smartfarm-dashboard</output></div><label>MQTT password<input id="mqttPass" type="password" autocomplete="current-password" placeholder="กรอก MQTT password"></label></div>
-          <p class="credential-note">ตั้งค่า Broker, WSS port 8084 และ path /mqtt ไว้ให้แล้ว · กรอกเฉพาะ MQTT password · password เก็บในเบราว์เซอร์นี้เท่านั้น · เว็บไซต์ไม่มี backend authentication</p>
+          <p class="credential-note">ตั้งค่า Broker, WSS port 8084 และ path /mqtt ไว้ให้แล้ว · กรอกเฉพาะ MQTT password · password เก็บในเบราว์เซอร์นี้ · Firebase ใช้ตรวจการเข้าสู่ระบบและสมาชิกสำหรับ UI เท่านั้น ไม่บังคับสิทธิ์ MQTT ที่ broker</p>
           <div class="button-row"><button id="connectBtn" class="button primary">บันทึกและเชื่อมต่อ</button><button id="disconnectBtn" class="button secondary">ตัดการเชื่อมต่อ</button><button id="clearCredentials" class="button danger-button">ล้าง credential</button></div><p id="mqttFeedback" class="muted" role="status"></p>
           <details class="system-advanced"><summary>รายละเอียด Broker</summary><div class="config-detail"><span>EMQX WSS / Path</span><b>8084 · /mqtt</b><span>เชื่อมต่อตั้งแต่</span><b id="connectedSince">ยังไม่มีข้อมูล</b><span>จำนวน reconnect</span><b id="reconnectCount">0</b><span>ข้อผิดพลาดล่าสุด</span><b id="lastError">ยังไม่มีข้อมูล</b><span>รายละเอียด</span><b id="mqttReason">ยังไม่ได้เชื่อมต่อ</b></div></details>
         </div></details>
@@ -114,7 +129,7 @@
           <div class="system-check-row"><span class="system-check-icon">!</span><span>Emergency Stop</span><b id="systemEmergency">ยังไม่มีข้อมูล</b><small id="systemEmergencySource">รอสถานะจาก ESP8266</small></div>
           <div class="system-check-row"><span class="system-check-icon">⚠</span><span>Firmware error</span><b id="systemFirmwareError">ยังไม่มีข้อมูล</b><small id="systemFirmwareErrorDetail">ยังไม่มีข้อมูล</small></div>
           <p id="systemCheckResult" class="muted" role="status" aria-live="polite"></p>
-          <div class="system-version-grid"><div><span>Dashboard</span><b id="dashboardVersion">v2.2.0</b></div><div><span>Firmware baseline</span><b id="firmwareVersion">ยังไม่มีข้อมูล</b></div><div><span>Shell cache</span><b>lungna-shell-v25</b></div></div>
+          <div class="system-version-grid"><div><span>Dashboard</span><b id="dashboardVersion">v2.2.0</b></div><div><span>Firmware baseline</span><b id="firmwareVersion">ยังไม่มีข้อมูล</b></div><div><span>Shell cache</span><b>lungna-shell-v26</b></div></div>
           <div class="button-row"><button class="button secondary" id="reloadDashboard">โหลด Dashboard ใหม่</button></div>
         </div></details>
       </div>
@@ -170,7 +185,7 @@
       <div class="page-heading route-heading"><span class="route-icon profile-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">FARM PROFILE</p><h1>โปรไฟล์สวน</h1><p class="muted">สถานะอุปกรณ์และการตั้งค่าที่ใช้ในเบราว์เซอร์นี้</p></div></div>
       <section class="profile-status-grid" aria-label="สถานะระบบ"><article class="card"><p class="eyebrow">MQTT BROKER</p><strong id="profileMqtt">ออฟไลน์</strong><small id="profileConnectionReason">รอการเชื่อมต่อ</small></article><article class="card"><p class="eyebrow">ESP8266</p><strong id="profileEsp">ยังไม่มีข้อมูล</strong><small id="profileHeartbeat">รอ heartbeat</small></article><article class="card"><p class="eyebrow">FIRMWARE</p><strong id="profileFirmware">ยังไม่มีข้อมูล</strong><small>เวอร์ชันจาก heartbeat ของอุปกรณ์</small></article></section>
       <section class="profile-tool-grid" aria-label="เครื่องมือและรายละเอียด"><button type="button" class="card profile-tool" data-route="devices"><span aria-hidden="true">▣</span><b>อุปกรณ์และเซนเซอร์</b><small>ESP8266 · DHT11 · RTC</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="system"><span aria-hidden="true">⚙</span><b>การเชื่อมต่อและตั้งค่า</b><small>MQTT · เกณฑ์แจ้งเตือน · diagnostics</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="water"><span aria-hidden="true">◷</span><b>ระบบน้ำและตารางเวลา</b><small>ควบคุมเมื่อ ESP online เท่านั้น</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="weather"><span aria-hidden="true">☼</span><b>พยากรณ์อากาศ</b><small>ข้อมูลภูมิภาคจาก Open-Meteo</small><i aria-hidden="true">→</i></button></section>
-      <section class="card profile-storage-note"><h2>ข้อมูลและความเป็นส่วนตัว</h2><p>ไม่มีระบบบัญชีผู้ใช้หรือ Firebase ใน baseline นี้ · MQTT credentials และสมุดรายรับ–รายจ่ายจัดเก็บในเบราว์เซอร์นี้ตามการตั้งค่าเดิม</p><p>Dashboard ไม่ใช่ OTA updater และไม่อัปโหลด firmware</p></section>
+      <section class="card profile-storage-note"><h2>ข้อมูลและความเป็นส่วนตัว</h2><p>Firebase Authentication ใช้ล็อกอิน และ RTDB ใช้ตรวจสมาชิก/บทบาท · MQTT credentials และสมุดรายรับ–รายจ่ายยังจัดเก็บในเบราว์เซอร์นี้</p><p>GitHub Pages ยังเปิด source/static assets สาธารณะ และ role gate ฝั่ง browser ไม่ใช่ broker authorization · Dashboard ไม่ใช่ OTA updater และไม่อัปโหลด firmware</p></section>
     </section>
   </main>
   <footer class="site-footer"><span>สวนลุงนะ • Smart Farm</span><span>Firmware <b id="footerFirmware">ยังไม่มีข้อมูล</b> · Dashboard v2.2.0</span></footer>

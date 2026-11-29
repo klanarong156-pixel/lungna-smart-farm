@@ -1,0 +1,32 @@
+export const ROLES = Object.freeze(['owner', 'operator', 'viewer']);
+
+export function normalizeMembership(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return null;
+  if (record.active !== true || !ROLES.includes(record.role)) return null;
+  return record.role;
+}
+
+export function canOperate(role) {
+  return role === 'owner' || role === 'operator';
+}
+
+export function canViewFinance(role) {
+  return role === 'owner';
+}
+
+export function canManageSettings(role) {
+  return role === 'owner';
+}
+
+export function mayAccessPage(role, requestedPage) {
+  if (!ROLES.includes(role)) return false;
+  const page = String(requestedPage || '').replace(/^#/, '');
+  if (['system', 'settings', 'connection-page'].includes(page) && !canManageSettings(role)) return false;
+  if (['finance', 'reports'].includes(page) && !canViewFinance(role)) return false;
+  if (['water'].includes(page) && role === 'viewer') return true; // read-only view; commands are separately guarded.
+  return true;
+}
+
+export function roleLabel(role) {
+  return ({ owner: 'Owner · ผู้ดูแล', operator: 'Operator · ผู้ปฏิบัติงาน', viewer: 'Viewer · ผู้ชม' })[role] || 'ไม่มีสิทธิ์';
+}

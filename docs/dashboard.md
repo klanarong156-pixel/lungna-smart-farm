@@ -7,9 +7,11 @@
 | หน้าหลัก | `#home` | สถานะ MQTT/ESP, ค่า DHT11, ทางลัดรีเลย์ 4 ช่อง, ภาพแปลงที่ระบุว่าเป็นภาพประกอบ, สรุประบบน้ำ/ตาราง, แนวโน้มในเบราว์เซอร์นี้ และเหตุการณ์ การควบคุมยังอยู่หน้า Water |
 | รายงาน | `#finance` → Records/Finance | สมุดบันทึกผลผลิตและรายรับ–รายจ่าย ยอดรวม ยอดค้างรับ และส่งออก CSV เก็บในเบราว์เซอร์นี้ ไม่มี cloud sync |
 | แจ้งเตือน | `#events` → Records/Events | ประวัติเหตุการณ์ ตัวกรองยังไม่อ่าน รายละเอียด/แนวทางตรวจสอบ และสถานะ Emergency Stop หรือ sensor threshold badge นับเหตุการณ์ที่ยังไม่อ่านจริง และซ่อนเมื่อเป็นศูนย์ |
-| โปรไฟล์ | `#profile` | สถานะ MQTT/ESP/Firmware พร้อมทางลัดไปหน้าอุปกรณ์ การเชื่อมต่อ/ตั้งค่า ระบบน้ำ และอากาศ ไม่มีบัญชีผู้ใช้หรือ Firebase profile ใน baseline |
+| โปรไฟล์ | `#profile` | สถานะ MQTT/ESP/Firmware พร้อมทางลัดไปหน้าอุปกรณ์ การเชื่อมต่อ/ตั้งค่า ระบบน้ำ และอากาศ บัญชี Firebase แบบ invite-only ตรวจ membership จาก RTDB ก่อนเปิดหน้า dashboard |
 
 ทั้ง desktop sidebar และ mobile bottom bar แสดงเฉพาะ 4 เมนูหลัก หน้ายูทิลิตีเดิมยังเปิดจากลิงก์บริบทและ direct hash ได้: `#water`, `#devices`, `#system`, `#weather`; `#settings` และ `#connection-page` ยังคงไปหน้า System. `#records` เปิดมุมมองเหตุการณ์ ส่วน `#events` และ `#finance` เดิมยังใช้ได้ ปุ่ม Reports/Alerts เปิด panel การเงิน/เหตุการณ์เดิม ไม่สร้าง data store ซ้ำ
+
+ระบบอนุญาตเฉพาะบัญชีที่เจ้าของสร้างล่วงหน้าและมี RTDB record `/members/{uid}` รูปแบบ `{ "active": true, "role": "owner|operator|viewer" }`; ไม่มี public sign-up. Owner จัดการ settings/finance ได้, Operator ใช้ dashboard และควบคุมเมื่อ safety conditions ผ่าน, Viewer ดูข้อมูลโดยไม่มีสิทธิ์ส่งคำสั่ง. Role checks นี้ทำงานใน browser เท่านั้น; source/assets ของ GitHub Pages ยังเป็น public, finance ยัง localStorage และ MQTT broker ยังไม่บังคับ role ACL. โค้ดนี้ยังไม่ deploy และไม่มีบัญชี/member record ถูกสร้าง.
 
 ## ความจริงของข้อมูลและความปลอดภัย
 
@@ -23,11 +25,11 @@ Firmware ที่ตรวจสอบเป็น ESP8266 V7.2.1-PHYSICAL-AP-B
 
 หน้า Water คงการควบคุมรีเลย์ 4 ช่อง โหมด AUTO/MANUAL และตาราง 4 ช่วงต่อรีเลย์ไว้ตาม contract ใน [`mqtt-topics.md`](mqtt-topics.md): relay set/status `ON`/`OFF`, mode `AUTO`/`MANUAL` และ schedule JSON 4 slots. ตารางตรวจรูปแบบเวลา/ช่วงทับซ้อนก่อนบันทึก และถือว่าสำเร็จเมื่อ ESP ส่ง `schedule/status` ตรงกัน ตารางทำงานตามเวลาของ ESP ในโหมด AUTO. ห้ามทดสอบ actuator กับระบบ production โดยไม่มีแผนความปลอดภัยภาคสนาม
 
-หน้า System คงการตั้งค่า MQTT ในเบราว์เซอร์ การเลือกจำ credential เกณฑ์แจ้งเตือน DHT11 และ diagnostics เดิม Static browser credential ไม่ใช่การยืนยันตัวตนฝั่ง server และผู้ใช้เบราว์เซอร์เข้าถึงได้ ควรจำกัด broker ACL ตาม topic. Firebase ไม่ได้เชื่อมต่อ และ Dashboard ไม่ได้อัปโหลด firmware; OTA ยังเป็นกระบวนการบนอุปกรณ์/LAN. Weather เป็นพยากรณ์ Open-Meteo ระดับภูมิภาค ไม่ใช่ค่าจาก DHT11 หรือสัญญาณเตือนภัยท้องถิ่น
+หน้า System คงการตั้งค่า MQTT ในเบราว์เซอร์ การเลือกจำ credential เกณฑ์แจ้งเตือน DHT11 และ diagnostics เดิม Firebase Email/Password gate ตรวจ membership จาก RTDB ก่อนโหลด dashboard แต่ไม่ใช่ server-side authorization สำหรับ MQTT; MQTT credentials ยังอยู่ใน browser และควรจำกัด broker ACL ตาม topic. Dashboard ไม่ได้อัปโหลด firmware; OTA ยังเป็นกระบวนการบนอุปกรณ์/LAN. Weather เป็นพยากรณ์ Open-Meteo ระดับภูมิภาค ไม่ใช่ค่าจาก DHT11 หรือสัญญาณเตือนภัยท้องถิ่น
 
 ## ข้อมูลในเบราว์เซอร์และการตรวจสอบ
 
-ประวัติเหตุการณ์/แนวโน้มเซนเซอร์ เกณฑ์แจ้งเตือน และสมุดการเงินเก็บใน browser storage ตามฟังก์ชันเดิม ไม่มี cloud backup และไม่ใช่ประวัติรวมจากหลายอุปกรณ์ PWA shell ใช้ cache `lungna-shell-v21`; Service Worker ลบเฉพาะ cache เก่าที่มี prefix `lungna-shell-*` และคง cache ของระบบอื่นไว้. โค้ดแอปไม่เก็บ AI snapshot เป็นประวัติ แต่การประมวลผลหรือ retention ฝั่ง AI provider ขึ้นกับ provider/account policy และต้องตรวจสอบก่อนเปิดใช้
+ประวัติเหตุการณ์/แนวโน้มเซนเซอร์ เกณฑ์แจ้งเตือน และสมุดการเงินเก็บใน browser storage ตามฟังก์ชันเดิม ไม่มี cloud backup และไม่ใช่ประวัติรวมจากหลายอุปกรณ์ PWA shell ปัจจุบันใช้ cache `lungna-shell-v26`; Service Worker ลบเฉพาะ cache เก่าที่มี prefix `lungna-shell-*` และคง cache ของระบบอื่นไว้. โค้ดแอปไม่เก็บ AI snapshot เป็นประวัติ แต่การประมวลผลหรือ retention ฝั่ง AI provider ขึ้นกับ provider/account policy และต้องตรวจสอบก่อนเปิดใช้
 
 ก่อน deploy ให้รัน `./scripts/pre-deploy-check.sh` ซึ่งตรวจ syntax, manifest, tests, firmware source contract และ static asset paths. การตรวจ MQTT hardware เป็นแบบ opt-in/read-only และไม่อยู่ใน predeploy ปกติ; การทดสอบ relay, pump, MQTT จริง และ OTA ต้องทำแยกในสถานที่อย่างปลอดภัย
 

@@ -6,7 +6,8 @@ Browser Dashboard (GitHub Pages / PWA)
   ├── single FarmMqtt manager (WSS TLS, MQTT.js)
   │     ├── subscribes to firmware status topics
   │     └── sends non-retained command topics → EMQX Cloud Serverless (WSS 8084)
-  ├── Finance ledger → browser localStorage (independent of MQTT)
+  ├── Firebase Email/Password + RTDB membership check → invite-only UI gate
+  ├── Finance ledger → browser localStorage (independent of MQTT; owner UI only)
   └── Weather forecast → Open-Meteo HTTPS (separate from DHT11)
                      ⇵ MQTT/TLS 8883
               ESP8266 NodeMCU (controller)
@@ -37,11 +38,13 @@ Browser Dashboard (GitHub Pages / PWA)
   "financeEntries": [{"id":"string","type":"income|expense","category":"string","description":"string","amount":"number","currency":"THB","occurredAt":"ISO-8601","harvestId":"string|null","counterpartyId":"string|null","paidAmount":"number","balanceDue":"number"}],
   "buyers": [{"id":"string","name":"string","contact":"string|null"}],
   "weatherObservations": [{"source":"provider|sensor","observedAt":"ISO-8601","values":"object"}],
-  "users": [{"id":"string","role":"owner|admin|operator|viewer"}],
+  "users": [{"id":"string","role":"owner|operator|viewer"}],
   "settings": {"farmId":"string","preferences":"object"}
 }
 ```
 
 ## Hosting caveat
 
-Dashboard is a static app deployed from `dashboard/` using GitHub Actions. MQTT browser credentials cannot be kept secret from browser users; use EMQX authorization rules with narrowly scoped topic permissions and separate credentials for Dashboard and firmware. Firmware credentials are provisioned on device and are not checked into this repository. The active broker host and CA must be copied from the target EMQX deployment before building firmware; the repository intentionally does not guess a deployment-specific CA.
+Dashboard is a static app deployed from `dashboard/` using GitHub Actions. Firebase Email/Password sign-in and an active RTDB `/members/{uid}` record gate loading the dashboard JavaScript; allowed roles are `owner`, `operator`, and `viewer`. RTDB rules allow each authenticated user to read only their own membership record and prohibit client writes. No users or member records are provisioned by this source change.
+
+This is not complete privacy or backend authorization. GitHub Pages still serves static source/assets publicly, browser-side finance remains in localStorage, and UI role checks do not constrain MQTT messages at EMQX. Use EMQX ACLs with narrowly scoped topic permissions and separate credentials for Dashboard and firmware; enforce roles at a trusted backend/broker integration before treating roles as a security boundary. Firmware credentials are provisioned on device and are not checked into this repository. The active broker host and CA must be copied from the target EMQX deployment before building firmware; the repository intentionally does not guess a deployment-specific CA.

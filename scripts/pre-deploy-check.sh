@@ -16,8 +16,11 @@ done < <(find dashboard/js -type f -name '*.js' -print0 | sort -z)
 node --check dashboard/sw.js
 node --check ai-worker/src/index.mjs
 
-log 'Checking dashboard JSON manifest'
+log 'Checking dashboard and Firebase JSON configuration'
 python3 -m json.tool dashboard/manifest.json >/dev/null
+python3 -m json.tool database.rules.json >/dev/null
+python3 -m json.tool firebase.json >/dev/null
+python3 -m json.tool .firebaserc >/dev/null
 
 log 'Running unit and regression tests'
 while IFS= read -r -d '' test_file; do

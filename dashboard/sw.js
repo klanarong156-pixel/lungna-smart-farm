@@ -1,7 +1,7 @@
-const CACHE = 'lungna-shell-v25';
+const CACHE = 'lungna-shell-v26';
 const OWNED_CACHE_PREFIX = 'lungna-shell-';
 const SHELL = [
-  './', './index.html', './css/app.css', './css/reference-layout.css?v=2.2.0', './js/config.js?v=2.2.0', './js/state.js?v=2.1.0',
+  './', './index.html', './css/app.css', './css/reference-layout.css?v=2.2.0', './css/auth.css?v=1.0.0', './js/auth-gate.js?v=1.0.0', './js/auth-policy.mjs', './js/firebase-config.mjs', './js/config.js?v=2.2.0', './js/state.js?v=2.1.0',
   './js/mqtt.js?v=2.2.0', './js/command-flow.js?v=2.0.0', './js/sensor-alerts.js?v=2.0.0', './js/ai-config.js?v=2.2.0', './js/ai-assistant.js?v=2.1.0', './js/app.js?v=2.2.0', './manifest.json',
   './assets/icons/pwa-icon-192.png', './assets/icons/pwa-icon-512.png', './assets/icons/favicon.svg', './assets/icons/favicon-64.png',
   './assets/logo/suanlungna-icon.svg', './assets/logo/suanlungna-primary.svg', './assets/logo/suanlungna-compact.svg',

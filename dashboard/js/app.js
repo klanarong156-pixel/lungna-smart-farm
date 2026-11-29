@@ -3,6 +3,12 @@
   const $ = id => document.getElementById(id);
   const money = n => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB' }).format(n);
   const txt = v => v === null || v === undefined || v === '' ? 'ยังไม่มีข้อมูล' : String(v);
+  const accessPolicy = () => window.SmartFarmAccessPolicy;
+  const currentRole = () => document.body.dataset.userRole || '';
+  const mayOperate = () => Boolean(accessPolicy()?.canOperate(currentRole()));
+  const mayManageSettings = () => Boolean(accessPolicy()?.canManageSettings(currentRole()));
+  const mayViewFinance = () => Boolean(accessPolicy()?.canViewFinance(currentRole()));
+  const requireRole = (allowed, message) => { if (allowed()) return true; toast(message); return false; };
   const labels = { offline: 'ออฟไลน์', connecting: 'กำลังเชื่อมต่อ', online: 'ออนไลน์', reconnecting: 'กำลังเชื่อมต่อใหม่', error: 'ผิดพลาด' };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const schedulePending = new Set();
@@ -106,6 +112,10 @@
     const openFinance = ['finance', 'reports'].includes(requestedPage);
     const openEvents = ['events', 'alerts', 'records'].includes(requestedPage);
     const aliases = { 'connection-page': 'system', settings: 'system', events: 'records', finance: 'records', reports: 'records', alerts: 'records' };
+    if (!accessPolicy()?.mayAccessPage(currentRole(), requestedPage)) {
+      requestedPage = 'home';
+      toast('บัญชีนี้ไม่มีสิทธิ์เปิดหน้านี้');
+    }
     let page = aliases[requestedPage] || requestedPage;
     if (!document.querySelector(`[data-page="${page}"]`)) page = 'home';
     document.querySelectorAll('.page').forEach(n => n.classList.toggle('active', n.dataset.page === page));
@@ -161,7 +171,7 @@
     const pressed = val === null ? 'mixed' : String(val === true);
     const action = val === null ? 'ยังสั่งงานไม่ได้' : val ? 'ปิด' : 'เปิด';
     const disabledReason = pending ? 'กำลังรอคำสั่งก่อนหน้า' : s.emergency?.active ? 'Emergency Stop ทำงาน · firmware ล็อกรีเลย์' : s.connection !== 'online' ? 'ปุ่มถูกปิด · MQTT ยังไม่เชื่อมต่อ' : s.espOnline !== true ? 'ปุ่มถูกปิด · รอ heartbeat ล่าสุดจาก ESP' : val === null ? 'ปุ่มถูกปิด · ยังไม่มีสถานะรีเลย์ล่าสุด' : '';
-    return `<article class="card relay-card" data-relay="${esc(r.id)}" tabindex="-1"><div class="relay-top"><span class="relay-icon">${esc(r.icon)}</span></div><div class="relay-control"><div><div class="relay-name">${esc(r.label)}</div><div class="relay-state ${val === true ? 'on' : val === false ? 'off' : ''}">${pending ? commandLabels[command.state] : state}</div></div><button class="relay-switch" data-state="${dataState}" data-relay-toggle="${esc(r.id)}" aria-pressed="${pressed}" aria-label="${esc(r.label)} · ${esc(state)} · ${pending ? 'กำลังรอ ESP ยืนยัน' : action === 'ยังสั่งงานไม่ได้' ? action : `กดเพื่อ${action}`}" ${pending || s.connection !== 'online' || s.espOnline !== true || val === null || s.emergency?.active ? 'disabled' : ''}>${pending ? 'รอ ESP' : val === null ? 'รอข้อมูล' : val ? 'ปิด' : 'เปิด'}</button></div>${disabledReason ? `<p class="relay-disabled-reason" role="status">${esc(disabledReason)}</p>` : ''}${commandProgressMarkup(r.label, command)}</article>`;
+    return `<article class="card relay-card" data-relay="${esc(r.id)}" tabindex="-1"><div class="relay-top"><span class="relay-icon">${esc(r.icon)}</span></div><div class="relay-control"><div><div class="relay-name">${esc(r.label)}</div><div class="relay-state ${val === true ? 'on' : val === false ? 'off' : ''}">${pending ? commandLabels[command.state] : state}</div></div><button class="relay-switch" data-state="${dataState}" data-relay-toggle="${esc(r.id)}" aria-pressed="${pressed}" aria-label="${esc(r.label)} · ${esc(state)} · ${pending ? 'กำลังรอ ESP ยืนยัน' : action === 'ยังสั่งงานไม่ได้' ? action : `กดเพื่อ${action}`}" ${!mayOperate() || pending || s.connection !== 'online' || s.espOnline !== true || val === null || s.emergency?.active ? 'disabled' : ''}>${pending ? 'รอ ESP' : val === null ? 'รอข้อมูล' : val ? 'ปิด' : 'เปิด'}</button></div>${disabledReason ? `<p class="relay-disabled-reason" role="status">${esc(disabledReason)}</p>` : ''}${commandProgressMarkup(r.label, command)}</article>`;
   }
   function renderScheduleEditor(s, force = false) {
     const id = $('scheduleRelay').value, relay = SmartFarmConfig.relays.find(item => item.id === id), pending = schedulePending.has(id);
@@ -171,7 +181,7 @@
     $('scheduleModeHint').textContent = s.mode === 'AUTO' ? 'โหมด AUTO · ตารางที่บันทึกจะถูกใช้โดย ESP ตามเวลาของอุปกรณ์' : s.mode === 'MANUAL' ? 'โหมด MANUAL · ตารางจะทำงานเมื่อเปลี่ยน ESP กลับเป็น AUTO' : 'รอสถานะ AUTO/MANUAL จาก ESP';
     const editor = $('scheduleEditor');
     if (!Array.isArray(slots)) { editor.innerHTML = `<div class="schedule-empty">${s.espOnline === true ? 'กำลังรอ schedule/status จาก ESP สำหรับ' : 'เชื่อมต่อ MQTT และรอ ESP online เพื่ออ่านตารางของ'} ${esc(relay?.label || id)}</div>`; $('scheduleFeedback').textContent = scheduleFeedback; return; }
-    const locked = pending || s.connection !== 'online' || s.espOnline !== true;
+    const locked = !mayOperate() || pending || s.connection !== 'online' || s.espOnline !== true;
     const timePreset = (hour,index) => { const start = hour * 60 + index * 30; const format = minute => `${String(Math.floor(minute / 60) % 24).padStart(2,'0')}:${String(minute % 60).padStart(2,'0')}`; return { on: format(start), off: format(start + 30) }; };
     const enabledCount = slots.filter(slot => slot.enabled).length;
     editor.innerHTML = `<form id="scheduleForm" data-schedule-id="${esc(id)}">
@@ -283,7 +293,7 @@
   });
   $('scheduleEditor').addEventListener('submit', async event => {
     if (event.target.id !== 'scheduleForm') return;
-    event.preventDefault(); const id = event.target.dataset.scheduleId, state = FarmState.get();
+    event.preventDefault(); if (!requireRole(mayOperate, 'Viewer ไม่มีสิทธิ์สั่งงานหรือตั้งตาราง')) return; const id = event.target.dataset.scheduleId, state = FarmState.get();
     if (state.connection !== 'online' || state.espOnline !== true) { scheduleFeedback = 'ต้องเชื่อมต่อ MQTT และ ESP ก่อนบันทึก'; renderScheduleEditor(state); return; }
     if (!state.schedules[id]) { scheduleFeedback = 'ยังไม่ได้รับ schedule/status จาก ESP'; renderScheduleEditor(state); return; }
     captureScheduleDraft();
@@ -327,6 +337,7 @@
   }
   function bindRelayButtons() {
     document.querySelectorAll('[data-relay-toggle]').forEach(btn => btn.addEventListener('click', async () => {
+      if (!requireRole(mayOperate, 'Viewer ไม่มีสิทธิ์สั่งงานรีเลย์')) return;
       const id = btn.dataset.relayToggle, snapshot = FarmState.get();
       const target = snapshot.relays[id] === false;
       try { await relayCommandFlow.request(id, target); }
@@ -349,6 +360,7 @@
     temperatureInput.value = String(sensorAlertThresholds.temperature); humidityInput.value = String(sensorAlertThresholds.humidity);
     $('sensorAlertForm').addEventListener('submit', event => {
       event.preventDefault();
+      if (!requireRole(mayManageSettings, 'เฉพาะ Owner เท่านั้นที่จัดการการตั้งค่าได้')) return;
       try {
         const result = sensorAlertConfig.save({ temperature: temperatureInput.value === '' ? NaN : Number(temperatureInput.value), humidity: humidityInput.value === '' ? NaN : Number(humidityInput.value) });
         sensorAlertThresholds = result.settings;
@@ -360,6 +372,7 @@
       } catch (error) { feedback.dataset.state = 'error'; feedback.textContent = error.message; }
     });
     $('resetSensorAlertThresholds').addEventListener('click', () => {
+      if (!requireRole(mayManageSettings, 'เฉพาะ Owner เท่านั้นที่จัดการการตั้งค่าได้')) return;
       temperatureInput.value = String(sensorAlertConfig.defaults.temperature); humidityInput.value = String(sensorAlertConfig.defaults.humidity);
       const result = sensorAlertConfig.save(sensorAlertConfig.defaults); sensorAlertThresholds = result.settings;
       feedback.dataset.state = result.persisted ? 'saved' : 'session';
@@ -450,7 +463,7 @@
     $('mqttReason').textContent = s.connectionReason;
     $('waterMode').textContent = txt(s.mode); $('waterModeLabel').textContent = txt(s.mode); $('homeModeStatus').textContent = s.mode ? `โหมด ${s.mode}` : 'รอโหมดจาก ESP'; $('modeFeedback').textContent = modePending ? `กำลังรอ ESP ยืนยัน ${modePending}…` : '';
     const waterDot = document.querySelector('[data-status-for="waterDevice"]'); if (waterDot) waterDot.dataset.state = s.espOnline === true ? 'online' : s.espOnline === false ? 'offline' : 'unknown';
-    document.querySelectorAll('[data-mode]').forEach(b => { b.disabled = s.connection !== 'online' || s.espOnline !== true || Boolean(modePending); b.classList.toggle('primary', s.mode === b.dataset.mode); });
+    document.querySelectorAll('[data-mode]').forEach(b => { b.disabled = !mayOperate() || s.connection !== 'online' || s.espOnline !== true || Boolean(modePending); b.classList.toggle('primary', s.mode === b.dataset.mode); });
     $('waterDevice').textContent = espStatus; $('systemEsp').textContent = espStatus;
     const temp = detail(s.temperature, ' °C'), humid = detail(s.humidity, ' %'); $('temperature').textContent = temp; $('humidity').textContent = humid; renderHomeEquipment(s);
     const heartbeatLabel = s.heartbeatAt ? new Date(s.heartbeatAt).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'รอข้อมูล';
@@ -475,7 +488,7 @@
     renderHomeInsights(s);
   }
   bindSensorAlertSettings();
-  document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', async () => { modePending = button.dataset.mode; render(FarmState.get()); try { const ok = await FarmMqtt.commandMode(modePending); if (ok) { addEvent('relay','ESP ยืนยันโหมด',button.dataset.mode,'ok'); toast(`ESP ยืนยันโหมด ${button.dataset.mode}`); } else toast('ไม่สามารถยืนยันโหมดจาก ESP ได้'); } catch(error) { FarmState.addError('mode-command',error.message); toast(error.message); } finally { modePending = null; render(FarmState.get()); } }));
+  document.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', async () => { if (!requireRole(mayOperate, 'Viewer ไม่มีสิทธิ์เปลี่ยนโหมด')) return; modePending = button.dataset.mode; render(FarmState.get()); try { const ok = await FarmMqtt.commandMode(modePending); if (ok) { addEvent('relay','ESP ยืนยันโหมด',button.dataset.mode,'ok'); toast(`ESP ยืนยันโหมด ${button.dataset.mode}`); } else toast('ไม่สามารถยืนยันโหมดจาก ESP ได้'); } catch(error) { FarmState.addError('mode-command',error.message); toast(error.message); } finally { modePending = null; render(FarmState.get()); } }));
   document.querySelectorAll('[data-filter]').forEach(button => button.addEventListener('click', () => { activeFilter = button.dataset.filter; document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',b===button)); renderEvents(); }));
   renderEvents();
   $('eventList').addEventListener('click', event => {
@@ -503,8 +516,8 @@
     render(snapshot);
   });
   window.setInterval(() => renderHomeInsights(FarmState.get()), 60000);
-  $('connectBtn').addEventListener('click', () => { const ok=FarmMqtt.connect($('mqttPass').value,$('rememberMqtt').checked); $('mqttFeedback').textContent=ok?'กำลังเริ่มเชื่อมต่อ EMQX…':'กรอก MQTT password ให้ถูกต้อง'; if(ok)$('mqttPass').value=''; });
-  $('disconnectBtn').addEventListener('click', () => FarmMqtt.disconnect());
+  $('connectBtn').addEventListener('click', () => { if(!requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่จัดการการเชื่อมต่อได้'))return; const ok=FarmMqtt.connect($('mqttPass').value,$('rememberMqtt').checked); $('mqttFeedback').textContent=ok?'กำลังเริ่มเชื่อมต่อ EMQX…':'กรอก MQTT password ให้ถูกต้อง'; if(ok)$('mqttPass').value=''; });
+  $('disconnectBtn').addEventListener('click', () => { if(requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่จัดการการเชื่อมต่อได้'))FarmMqtt.disconnect(); });
   $('clearCredentials').addEventListener('click', () => { try { for(const store of [localStorage,sessionStorage]) for(const key of ['sf.mqtt.url','sf.mqtt.user','sf.mqtt.pass'])store.removeItem(key); $('brokerHost').textContent=SmartFarmConfig.mqtt.url; $('mqttUser').textContent=SmartFarmConfig.mqtt.defaultUsername; $('mqttPass').value=''; $('rememberMqtt').checked=false; $('mqttFeedback').textContent='ล้าง MQTT password ที่บันทึกในเบราว์เซอร์แล้ว'; toast('ล้าง password แล้ว'); } catch(error) { $('mqttFeedback').textContent=`ล้างข้อมูลไม่สำเร็จ: ${error.message}`; } });
   const credentials=FarmMqtt.credentials(); $('brokerHost').textContent=credentials.url; $('mqttUser').textContent=credentials.user; $('rememberMqtt').checked=credentials.remember;
   if (credentials.pass && credentials.url) {
@@ -518,6 +531,7 @@
 
   function loadFinance() { try { const x=JSON.parse(localStorage.getItem('sf.finance')||'[]'); return Array.isArray(x)?x:[]; } catch(e) { FarmState.addError('finance-storage',e.message); return []; } }
   function paintFinance() {
+    if (!mayViewFinance()) return;
     const rows=loadFinance().sort((a,b)=>b.date.localeCompare(a.date)), income=rows.filter(x=>x.type==='income').reduce((a,x)=>a+x.amount,0), expense=rows.filter(x=>x.type==='expense').reduce((a,x)=>a+x.amount,0), receivables=rows.filter(x=>x.type==='income').reduce((a,x)=>a+Math.max(0,x.amount-(x.paid||0)),0);
     $('incomeTotal').textContent=money(income); $('expenseTotal').textContent=money(expense); $('netTotal').textContent=money(income-expense); $('receivablesTotal').textContent=money(receivables);
     const now=new Date(), monthKey=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`, monthRows=rows.filter(x=>String(x.date||'').startsWith(monthKey));
@@ -526,10 +540,10 @@
     $('financeList').innerHTML=rows.length?rows.slice(0,100).map(x=>`<article class="finance-item"><div><b>${esc(x.description)}</b><small>${esc(x.date)} · ${x.type==='income'?'รายรับ':'รายจ่าย'}${x.product?' · '+esc(x.product):''}${x.buyer?' · '+esc(x.buyer):''}${x.type==='income'?` · รับแล้ว ${money(x.paid||0)} · ค้างรับ ${money(Math.max(0,x.amount-(x.paid||0)))}`:''}</small></div><strong class="${esc(x.type)}">${x.type==='income'?'+':'−'}${money(x.amount)}</strong></article>`).join(''):'<div class="empty-state">ยังไม่มีข้อมูลในสมุดบันทึกนี้</div>';
   }
   $('financeForm').elements.date.value=new Date().toISOString().slice(0,10);
-  $('financeForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),amount=Number(f.get('amount'));if(!(amount>0&&Number.isFinite(amount))){toast('กรุณาระบุจำนวนเงินที่ถูกต้อง');return;}const rows=loadFinance(),type=f.get('type'),paid=type==='income'?Number(f.get('paid')||0):0;if(!Number.isFinite(paid)||paid<0||paid>amount){toast('ยอดรับเงินต้องอยู่ระหว่าง 0 ถึงมูลค่ารายการ');return;}rows.push({id:crypto.randomUUID(),type,description:String(f.get('description')).trim(),amount,paid,date:f.get('date')||new Date().toISOString().slice(0,10),product:String(f.get('product')||'').trim(),quantity:Number(f.get('quantity'))||null,unit:String(f.get('unit')||'').trim(),buyer:String(f.get('buyer')||'').trim(),balanceDue:type==='income'?amount-paid:0});localStorage.setItem('sf.finance',JSON.stringify(rows));paintFinance();e.currentTarget.reset();e.currentTarget.elements.date.value=new Date().toISOString().slice(0,10);toast('บันทึกรายการแล้ว');});
+  $('financeForm').addEventListener('submit',e=>{e.preventDefault();if(!requireRole(mayViewFinance,'บัญชีนี้ไม่มีสิทธิ์จัดการข้อมูลการเงิน'))return;const f=new FormData(e.currentTarget),amount=Number(f.get('amount'));if(!(amount>0&&Number.isFinite(amount))){toast('กรุณาระบุจำนวนเงินที่ถูกต้อง');return;}const rows=loadFinance(),type=f.get('type'),paid=type==='income'?Number(f.get('paid')||0):0;if(!Number.isFinite(paid)||paid<0||paid>amount){toast('ยอดรับเงินต้องอยู่ระหว่าง 0 ถึงมูลค่ารายการ');return;}rows.push({id:crypto.randomUUID(),type,description:String(f.get('description')).trim(),amount,paid,date:f.get('date')||new Date().toISOString().slice(0,10),product:String(f.get('product')||'').trim(),quantity:Number(f.get('quantity'))||null,unit:String(f.get('unit')||'').trim(),buyer:String(f.get('buyer')||'').trim(),balanceDue:type==='income'?amount-paid:0});localStorage.setItem('sf.finance',JSON.stringify(rows));paintFinance();e.currentTarget.reset();e.currentTarget.elements.date.value=new Date().toISOString().slice(0,10);toast('บันทึกรายการแล้ว');});
   function exportFinanceCsv() { const rows=loadFinance(); if(!rows.length){toast('ยังไม่มีรายการให้ส่งออก');return;} const csv=['วันที่,ประเภท,รายละเอียด,จำนวนเงิน,รับเงินแล้ว,ยอดค้างรับ,ผลผลิต,ปริมาณ,หน่วย,ผู้รับซื้อ',...rows.map(x=>`${x.date},${x.type==='income'?'รายรับ':'รายจ่าย'},"${String(x.description).replaceAll('"','""')}",${x.amount},${x.paid||0},${Math.max(0,x.amount-(x.paid||0))},"${String(x.product||'').replaceAll('"','""')}",${x.quantity||''},${x.unit||''},"${String(x.buyer||'').replaceAll('"','""')}"`)].join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})); a.download='lungna-finance.csv'; a.click(); URL.revokeObjectURL(a.href); }
-  document.querySelectorAll('#exportFinance,[data-export-finance]').forEach(button=>button.addEventListener('click',exportFinanceCsv));
-  $('clearLocal').addEventListener('click',()=>{if(confirm('ลบข้อมูลการเงินทั้งหมดที่เก็บในเบราว์เซอร์นี้หรือไม่?')){localStorage.removeItem('sf.finance');paintFinance();toast('ล้างข้อมูลการเงินแล้ว');}}); paintFinance();
+  document.querySelectorAll('#exportFinance,[data-export-finance]').forEach(button=>button.addEventListener('click',()=>{if(requireRole(mayViewFinance,'บัญชีนี้ไม่มีสิทธิ์ส่งออกข้อมูลการเงิน'))exportFinanceCsv();}));
+  $('clearLocal').addEventListener('click',()=>{if(!requireRole(mayViewFinance,'บัญชีนี้ไม่มีสิทธิ์ล้างข้อมูลการเงิน'))return;if(confirm('ลบข้อมูลการเงินทั้งหมดที่เก็บในเบราว์เซอร์นี้หรือไม่?')){localStorage.removeItem('sf.finance');paintFinance();toast('ล้างข้อมูลการเงินแล้ว');}}); paintFinance();
 
   const weatherCodes={0:'ท้องฟ้าแจ่มใส',1:'ส่วนใหญ่แจ่มใส',2:'มีเมฆบางส่วน',3:'มีเมฆมาก',45:'หมอก',48:'หมอก',51:'ฝนปรอยเล็กน้อย',53:'ฝนปรอย',55:'ฝนปรอยหนัก',61:'ฝนเล็กน้อย',63:'ฝนปานกลาง',65:'ฝนหนัก',80:'ฝนซู่',81:'ฝนซู่ปานกลาง',82:'ฝนซู่หนัก',95:'พายุฝนฟ้าคะนอง',96:'ฝนฟ้าคะนองและลูกเห็บ',99:'พายุฝนฟ้าคะนองรุนแรง'};
   const weatherIcons={0:'☀',1:'☀',2:'⛅',3:'☁',45:'≋',48:'≋',51:'🌧️',53:'🌧️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',80:'🌧️',81:'🌧️',82:'🌧️',95:'⛈️',96:'⛈️',99:'⛈️'};
@@ -583,7 +597,7 @@
     finally { btn.disabled=false; }
   }
   $('weatherRefresh').addEventListener('click',loadWeather); loadWeather();
-  $('systemCheck').addEventListener('click',async()=>{const result=$('systemCheckResult');result.textContent='กำลังตรวจไฟล์และความพร้อมของระบบ…';try{const paths=['./index.html','./css/app.css','./css/reference-layout.css','./assets/illustrations/farm-landscape.webp','./manifest.json','./sw.js','./js/config.js','./js/state.js','./js/mqtt.js','./js/command-flow.js','./js/sensor-alerts.js','./js/ai-config.js','./js/ai-assistant.js','./js/app.js'];const checks=await Promise.all(paths.map(async p=>{const r=await fetch(p,{cache:'no-store'});return r.ok;}));const manifest=await fetch('./manifest.json',{cache:'no-store'});await manifest.json();result.textContent=checks.every(Boolean)?'ตรวจไฟล์ Dashboard, ภาพประกอบ และ manifest ผ่าน · MQTT/ESP ยังต้องตรวจจากการเชื่อมต่อจริง':'พบไฟล์ที่โหลดไม่สำเร็จ';}catch(e){result.textContent=`ตรวจระบบไม่สำเร็จ: ${e.message}`;}});
+  $('systemCheck').addEventListener('click',async()=>{if(!requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่ตรวจสอบการตั้งค่าได้'))return;const result=$('systemCheckResult');result.textContent='กำลังตรวจไฟล์และความพร้อมของระบบ…';try{const paths=['./index.html','./css/app.css','./css/reference-layout.css','./assets/illustrations/farm-landscape.webp','./manifest.json','./sw.js','./js/config.js','./js/state.js','./js/mqtt.js','./js/command-flow.js','./js/sensor-alerts.js','./js/ai-config.js','./js/ai-assistant.js','./js/app.js'];const checks=await Promise.all(paths.map(async p=>{const r=await fetch(p,{cache:'no-store'});return r.ok;}));const manifest=await fetch('./manifest.json',{cache:'no-store'});await manifest.json();result.textContent=checks.every(Boolean)?'ตรวจไฟล์ Dashboard, ภาพประกอบ และ manifest ผ่าน · MQTT/ESP ยังต้องตรวจจากการเชื่อมต่อจริง':'พบไฟล์ที่โหลดไม่สำเร็จ';}catch(e){result.textContent=`ตรวจระบบไม่สำเร็จ: ${e.message}`;}});
   $('reloadDashboard').addEventListener('click',async()=>{if(navigator.serviceWorker?.controller){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update()));}location.reload();});
   if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>FarmState.addError('service-worker',e.message)));
   window.addEventListener('farm:esp-timeout',()=>toast('ไม่ได้รับ heartbeat จาก ESP · แสดงออฟไลน์')); window.addEventListener('farm:presence-offline',()=>toast('ESP รายงานออฟไลน์'));
