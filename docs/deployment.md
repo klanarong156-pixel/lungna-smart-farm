@@ -45,7 +45,9 @@ npx firebase-tools deploy --only hosting --project lungna-smart-farm
 npx firebase-tools emulators:start --only hosting --project lungna-smart-farm
 ```
 
-## ตั้งค่า Firebase Auth
+## Firebase Auth (พักการบังคับ Login ชั่วคราว)
+
+Dashboard รุ่นปัจจุบันเปิดหน้าเว็บเป็น guest viewer โดยไม่ตรวจ Firebase Auth และไม่อ่าน `/members/{uid}`. ไฟล์ Firebase Auth gate, role policy และ RTDB rules ยังเก็บไว้สำหรับเปิดระบบบัญชีกลับภายหลัง; การ push/deploy รุ่น guest ไม่สร้าง account หรือ membership และไม่ deploy Database Rules
 
 ใน Firebase Console เปิด **Authentication → Sign-in method → Email/Password** แล้วเพิ่ม hostname ของเว็บที่ใช้ใน **Authentication → Settings → Authorized domains**:
 
@@ -53,11 +55,11 @@ npx firebase-tools emulators:start --only hosting --project lungna-smart-farm
 - Firebase Hosting: `lungna-smart-farm.web.app` และ/หรือ `lungna-smart-farm.firebaseapp.com`
 - Custom domain: เพิ่ม hostname ของโดเมนนั้น
 
-สร้างบัญชีผู้ใช้และ membership `/members/{uid}` ที่ active ตาม role ที่ต้องการก่อนทดสอบ sign-in; ดูรายละเอียดใน [`firebase-auth-setup.md`](firebase-auth-setup.md). การ deploy หน้าเว็บไม่ได้สร้างบัญชีผู้ใช้ให้
+หากต้องเตรียมบัญชีสำหรับการเปิด Login กลับ ให้สร้าง Auth user และ membership `/members/{uid}` ที่ active ตาม role ที่ต้องการ; ดู [`firebase-auth-setup.md`](firebase-auth-setup.md). ขณะ guest mode ไม่จำเป็นต้องใช้บัญชีเหล่านี้
 
 ## ตั้งค่า public config และ secrets
 
-**ไม่ต้องสร้าง GitHub Environment Variables หรือ Secrets สำหรับ Firebase Web SDK config ของเว็บ static นี้** ค่าใน `dashboard/js/firebase-config.mjs` เช่น `apiKey`, `authDomain`, `databaseURL`, `projectId` และ `appId` เป็น public client config ที่ browser ต้องอ่านได้ ไม่ใช่ service-account key สิทธิ์ข้อมูลต้องบังคับด้วย Firebase Auth และ RTDB Rules ไม่ใช่การซ่อน Web API key
+ขณะ guest mode ไม่โหลด Firebase Web SDK. ค่าใน `dashboard/js/firebase-config.mjs` เช่น `apiKey`, `authDomain`, `databaseURL`, `projectId` และ `appId` เป็น public client config ไม่ใช่ service-account key; ห้ามนำ Admin SDK credential มาใส่ frontend
 
 - Turnstile Site Key และ Worker URL เป็นค่าที่เปิดเผยใน browser ได้ แต่ต้องกำหนด hostname/origin ให้ตรงกับเว็บ
 - `AI_API_KEY` และ `TURNSTILE_SECRET` ต้องอยู่ใน Cloudflare Worker Secrets เท่านั้น
@@ -99,9 +101,9 @@ unset MQTT_HEALTHCHECK MQTT_URL MQTT_USERNAME MQTT_PASSWORD EXPECTED_FIRMWARE
 
 ## ตรวจหลัง deploy
 
-1. เปิด URL ผ่าน HTTPS แล้วดูว่า HTML, CSS, JavaScript, รูปภาพ และ manifest โหลดได้โดยไม่มี 404
-2. ทดลอง sign-in ด้วยบัญชีที่มี membership active และยืนยันว่าบัญชีที่ไม่มีสิทธิ์ถูกปฏิเสธ
-3. ทดสอบการอ่านข้อมูล RTDB ด้วยบัญชีที่ได้รับอนุญาต และยืนยัน Rules ไม่เปิดสิทธิ์เกินจำเป็น
+1. เปิด URL ผ่าน HTTPS แล้วตรวจว่า Dashboard เริ่มที่ guest viewer โดยไม่แสดงหน้า Login และ HTML/CSS/JavaScript/รูปภาพ/manifest โหลดได้โดยไม่มี 404
+2. ยืนยันว่า viewer เปิดดูสถานะได้ แต่ relay, mode, schedule, system settings และ finance ถูกปิด; การ์ดแสดงสถานะ MQTT/ESP ตามข้อมูลที่ได้รับจริง
+3. browser ที่ไม่เคยบันทึก MQTT password อาจแสดงอุปกรณ์ offline จนกว่าจะมี credential ที่เหมาะสม; ห้ามเผยแพร่ credential ที่มีสิทธิ์ publish ให้ guest
 4. ถ้าต้องตรวจฮาร์ดแวร์ ให้รัน MQTT hardware check ตามด้านบน; การ deploy ไม่ได้ยืนยันว่า broker หรือ ESP เชื่อมต่อปกติ
 5. หากเปิด AI ให้ทดสอบ Turnstile, origin และ rate limit พร้อมกำหนด usage budget ที่ผู้ให้บริการ AI
 

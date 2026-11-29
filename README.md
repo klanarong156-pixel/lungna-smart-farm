@@ -8,9 +8,9 @@ Browser GitHub Pages/PWA ↔ MQTT over WSS ↔ EMQX Cloud Serverless ↔ ESP8266
 
 ## Dashboard
 
-Dashboard V2.1.0 candidate (branch `redesign/dashboard-v2-four-tabs`) ใช้ 4 เมนูหลัก: Home, Reports, Alerts และ Profile. Water, Devices, System และ Weather ยังคงเป็น utility views ที่เปิดผ่านลิงก์บริบท/โปรไฟล์และ direct hashes ได้. Home จัดลำดับสถานะจริงจาก MQTT/ESP, DHT11, รีเลย์ 4 ช่อง, ระบบน้ำ, แนวโน้ม และเหตุการณ์ โดยไม่แสดงความชื้นดิน/อายุพืช/ผลผลิตที่ firmware หรือสมุดบันทึกยังไม่มี. เพิ่ม AI วิเคราะห์ snapshot แบบ read-only ที่ผู้ใช้กดเอง; ไม่มี tool หรือเส้นทางสั่ง MQTT และปุ่มยังปิดจนกว่าจะติดตั้ง Worker, Turnstile และตั้ง secret ฝั่ง server. ไม่มี API key ใน browser. Relay command เดิมยังมี dialog ยืนยัน, safety guard และ state machine รอ `relay/status` จาก ESP. Finance ledger, schedule editor, weather และ diagnostics เดิมยังคงไว้. ดูรายละเอียดที่ [`docs/dashboard.md`](docs/dashboard.md) และ [`docs/ai-assistant.md`](docs/ai-assistant.md). การเปลี่ยนแปลงอยู่ใน feature branch ไม่กระทบ production.
+Dashboard ปัจจุบันเริ่มเป็น guest viewer โดยไม่แสดงหน้า Login และกำหนดทุก session เป็น `viewer`: telemetry, weather, events และ profile เปิดดูได้ แต่ relay, mode, schedule, system settings และ finance ถูกปิด. Home แสดงข้อมูลจริงจาก MQTT/ESP และ DHT11 โดยไม่สร้างค่าที่ firmware ไม่มี. Viewer จะเห็นข้อมูลสดได้เมื่อ browser มี MQTT password ที่บันทึกไว้แล้ว; ไม่มี credential แบบ public read-only ที่ฝังใน source. Auth gate และ role policy ยังคงอยู่เพื่อเปิดใช้อีกครั้งภายหลัง. ดูรายละเอียดที่ [`docs/dashboard.md`](docs/dashboard.md), [`docs/firebase-auth-setup.md`](docs/firebase-auth-setup.md) และ [`docs/ai-assistant.md`](docs/ai-assistant.md).
 
-MQTT endpoint, username และ password ให้ผู้ดูแลป้อนที่หน้า “ระบบ”; Dashboard ใช้ WSS `8084` ที่ path `/mqtt` และโดยปริยายเก็บค่าใน session storage (เลือกบันทึก localStorage ได้). Firmware ใช้ MQTTS `8883` และต้องตั้ง broker host กับ CA certificate จากหน้า Overview ของ EMQX deployment ก่อน build; MQTT topics และ firmware contract คงเดิม. Weather page เรียก Open-Meteo ด้วยจุดอ้างอิงระดับภูมิภาคแบบประมาณ แยกจาก DHT11; integration ที่ไม่มีจริงจะไม่ถูกนำเสนอเป็นฟังก์ชัน.
+MQTT endpoint ใช้ WSS `8084` ที่ path `/mqtt`; password เดิมถูกเก็บใน browser ของผู้ใช้และ guest mode ไม่มีหน้าให้ตั้ง credential ใหม่. Firmware ใช้ MQTTS `8883` และต้องตั้ง broker host กับ CA certificate จากหน้า Overview ของ EMQX deployment ก่อน build; MQTT topics และ firmware contract คงเดิม. Weather page เรียก Open-Meteo ด้วยจุดอ้างอิงระดับภูมิภาคแบบประมาณ แยกจาก DHT11.
 
 ## MQTT
 
@@ -29,11 +29,11 @@ EMQX Cloud Serverless: ESP8266 ใช้ MQTT over TLS port `8883`; Browser ใ�
 
 ดูคำสั่ง deploy, การตั้งค่า Firebase Hosting และการแยก public configuration ออกจาก Worker secrets ที่ [`docs/deployment.md`](docs/deployment.md). Manual Pages deployment ใช้ได้เมื่อเลือก branch `main`.
 
-PWA needs HTTPS. The current Dashboard shell cache is `lungna-shell-v26`; Service Worker activation removes only older `lungna-shell-*` caches and preserves unrelated caches on the same origin. AI Worker ต้อง deploy/ตั้งค่าแยกจาก GitHub Pages และฟีเจอร์จะยังไม่ทำงานจนกว่าจะตั้ง URL กับ public Turnstile site key; secret ใช้ Cloudflare Worker secrets เท่านั้น. HTTP OTA is disabled by default; use password-protected ArduinoOTA on the trusted LAN.
+PWA needs HTTPS. The current Dashboard shell cache is `lungna-shell-v27`; Service Worker activation removes only older `lungna-shell-*` caches and preserves unrelated caches on the same origin. AI Worker ต้อง deploy/ตั้งค่าแยกจาก GitHub Pages และฟีเจอร์จะยังไม่ทำงานจนกว่าจะตั้ง URL กับ public Turnstile site key; secret ใช้ Cloudflare Worker secrets เท่านั้น. HTTP OTA is disabled by default; use password-protected ArduinoOTA on the trusted LAN.
 
 ## Firebase, weather, data
 
-Firebase Email/Password Authentication และ RTDB membership gate ถูกเตรียมใน `dashboard/js/` สำหรับ project `lungna-smart-farm`; ต้องมีผู้ใช้และ `/members/{uid}` ที่ active ก่อนเข้า dashboard. โค้ดยังไม่ deploy/push และไม่มีบัญชีที่สร้างไว้ใน project. Firebase Web config เป็น public client configuration ไม่ใช่ private key. วิธี provision บัญชี/role อยู่ใน [`docs/firebase-auth-setup.md`](docs/firebase-auth-setup.md); RTDB rules ที่เผยแพร่แล้ว mirror ไว้ใน `database.rules.json`. GitHub Pages ยังคงเผยแพร่ source/static assets; finance/MQTT credentials ยังอยู่ใน browser และ Firebase UI role checks ไม่บังคับสิทธิ์ที่ EMQX broker. ดูข้อจำกัดและแนวทาง backend ใน `docs/architecture.md`. Weather uses Open-Meteo forecast values; those are not sensor readings.
+Firebase Email/Password Authentication และ RTDB membership gate ถูกเตรียมไว้ใน `dashboard/js/` สำหรับ project `lungna-smart-farm` แต่ไม่ได้ถูกเรียกใน guest mode ปัจจุบัน. Firebase Web config เป็น public client configuration ไม่ใช่ private key. วิธี provision บัญชี/role อยู่ใน [`docs/firebase-auth-setup.md`](docs/firebase-auth-setup.md); RTDB rules ที่เผยแพร่แล้ว mirror ไว้ใน `database.rules.json`. GitHub Pages ยังคงเผยแพร่ source/static assets; Firebase UI role checks ไม่บังคับสิทธิ์ที่ EMQX broker. ดูข้อจำกัดและแนวทาง backend ใน `docs/architecture.md`.
 
 ## Tests and known limits
 

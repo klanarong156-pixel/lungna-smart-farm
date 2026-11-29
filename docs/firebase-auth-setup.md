@@ -1,12 +1,12 @@
 # Firebase Auth and membership setup
 
-This repository contains an invite-only Firebase Email/Password gate for the dashboard. Email/Password is enabled in the existing `lungna-smart-farm` project, GitHub Pages domain authorization and the locked RTDB rules have already been configured in the Console, and the rules are mirrored by [`database.rules.json`](../database.rules.json). The dashboard has been deployed to GitHub Pages and Firebase Hosting. No account or membership record has been created by this task.
+โปรเจกต์ Firebase `lungna-smart-farm` มี Email/Password และ RTDB membership rules ที่กำหนดไว้แล้ว แต่หน้า Dashboard ปัจจุบัน **พักหน้า Login ชั่วคราว** และเปิดเป็น guest viewer โดยไม่เรียก Firebase Auth หรืออ่าน `/members/{uid}`. ไฟล์ Auth gate, policy และ rules ยังคงอยู่ใน repository สำหรับเปิดใช้ใหม่ภายหลัง. ไม่มีการสร้าง account หรือ membership record เพิ่มจากการเปลี่ยนโหมด guest นี้
 
-## Provision an invited member (manual owner action)
+## เตรียมบัญชีสำหรับวันที่เปิด Login กลับ
 
-1. In Firebase Console, open **Authentication → Users → Add user** and create the invited user's email/password. Do not add a public signup form or put a password in this repository.
-2. Copy the new account's UID from the Users table.
-3. In **Realtime Database → Data**, create `members/{UID}` with exactly the required fields, for example:
+1. ใน Firebase Console ไปที่ **Authentication → Users → Add user** และสร้าง Email/Password ให้สมาชิกที่เชิญเท่านั้น ห้ามเพิ่ม public signup form หรือเก็บ password ใน repository
+2. คัดลอก UID ของบัญชี
+3. ใน **Realtime Database → Data** สร้าง `members/{UID}` โดยมี field ตามตัวอย่าง:
 
    ```json
    {
@@ -15,32 +15,34 @@ This repository contains an invite-only Firebase Email/Password gate for the das
    }
    ```
 
-   Use `operator` or `viewer` for other invited users. The first owner account needs `owner` because there is deliberately no public/admin signup path. Update membership through the Firebase Console or a trusted admin environment; clients cannot write membership records.
-4. After the dashboard code has been deployed through the separately authorized release process, sign in on the authorized GitHub Pages site. A missing/inactive membership or unknown role must fail closed. The dashboard watches the record during a session and signs out if `active` becomes false, the record is removed, or the role changes.
+   ใช้ `operator` หรือ `viewer` สำหรับสมาชิกอื่น สมาชิกคนแรกที่เป็นผู้ดูแลควรได้รับ `owner`. อัปเดต membership ผ่าน Firebase Console หรือ trusted admin environment; client เขียน membership ไม่ได้
+4. เมื่อต้องการเปิด Login กลับ ต้อง restoreหน้าเข้าสู่ระบบและเปลี่ยน entrypoint ให้ใช้ `dashboard/js/auth-gate.js`; ค่อย deploy แยกต่างหากหลังทดสอบว่า unauthorized/disabled membership fail closed และ role guards ทำงานครบ
 
-## Automated provisioning with Firebase Admin SDK
+## สร้างบัญชีและ membership อัตโนมัติ
 
-For a trusted administrator running locally, use [`firebase-admin-provisioning.md`](firebase-admin-provisioning.md) and `scripts/admin/provision-member.mjs`. The script creates the Auth account and writes `/members/{uid}` in sequence; it is not a public signup endpoint. Never deploy Admin SDK credentials to the dashboard or commit a service-account key.
+ผู้ดูแลที่ทำงานใน environment ที่เชื่อถือได้สามารถใช้ [`firebase-admin-provisioning.md`](firebase-admin-provisioning.md) และ `scripts/admin/provision-member.mjs`. สคริปต์สร้าง Auth account แล้วเขียน `/members/{uid}` ตามลำดับ ไม่ใช่ public signup endpoint. ห้าม deploy Admin SDK credentials ไปที่ Dashboard หรือ commit service-account key
 
-## Role matrix
+## Role matrix ที่เตรียมไว้
 
 | Role | Dashboard telemetry | Relay/mode/schedule actions | System settings and MQTT connection | Local finance view/edit/export |
 |---|---:|---:|---:|---:|
-| `owner` | Yes | Yes, subject to the existing ESP heartbeat, safety, confirmation and ACK checks | Yes | Yes |
-| `operator` | Yes | Yes, subject to the existing ESP heartbeat, safety, confirmation and ACK checks | No | No |
+| `owner` | Yes | Yes, subject to ESP heartbeat, safety, confirmation and ACK checks | Yes | Yes |
+| `operator` | Yes | Yes, subject to ESP heartbeat, safety, confirmation and ACK checks | No | No |
 | `viewer` | Yes, read-only | No | No | No |
+
+ขณะ guest mode ทุกคนถูกกำหนดเป็น `viewer`; ปุ่ม/route สำหรับสั่งงาน ตั้งค่า และการเงินถูกปิดโดย UI
 
 ## Firebase rules and checks
 
-The RTDB rules keep root reads/writes denied, allow an authenticated account to read only its own `/members/{uid}` record, and deny client writes for every member. Check the checked-in copy using:
+RTDB rules ปฏิเสธ root reads/writes, อนุญาตให้ authenticated account อ่านเฉพาะ `/members/{uid}` ของตัวเอง และปฏิเสธ client writes สำหรับ membership. ตรวจสำเนาที่อยู่ใน repository ได้ด้วย:
 
 ```sh
 python3 -m json.tool database.rules.json >/dev/null
 node --test tests/auth-policy.test.cjs
 ```
 
-The Console currently contains the approved equivalent rules. `firebase.json` and `.firebaserc` identify the existing project for future Firebase CLI work; they do not deploy anything automatically. **Do not run `firebase deploy` as part of this local implementation task.**
+`firebase.json` และ `.firebaserc` ชี้ไปยัง Firebase project เดิม; การเปลี่ยนโหมด guest ไม่ได้ deploy หรือแก้ RTDB Rules
 
-## Security limits — not a complete private system
+## ข้อจำกัดด้านความปลอดภัย
 
-Firebase protects the membership read, and the UI gate delays dashboard-script loading until authentication and membership are verified. This does not make a GitHub Pages repository private: static source, HTML and public assets remain directly downloadable. Finance data remains in that browser's `localStorage`, and role checks execute in user-controlled JavaScript. MQTT credentials and MQTT authorization also remain outside Firebase; a user able to reach the broker may bypass UI checks. Before claiming broker-enforced roles or private static files, migrate protected content to authenticated server-side delivery and enforce identity/permissions at EMQX/backend. That work is outside this no-deploy/no-billing implementation and needs an approved architecture and safe broker rollout plan.
+Guest mode หมายถึงไฟล์ Dashboard โหลดโดยไม่ตรวจ authentication. Role guards เป็นการจำกัด UX ฝั่ง browser เท่านั้น ผู้เข้าชมสามารถตรวจ source หรือปรับ JavaScript ที่รันในเบราว์เซอร์ได้; guard เพิ่มใน MQTT client ช่วยกันการกดพลาดแต่ไม่ใช่ authorization. EMQX ต้องบังคับ topic ACL และแยก credential แบบ read-only หากต้องเผยแพร่ telemetry ให้ผู้ชมสาธารณะ. อย่าใช้ credential ที่ publish ได้กับ public guest dashboard. GitHub Pages และ Firebase Hosting ยังคงส่ง static files ต่อสาธารณะ ส่วน finance และ MQTT password อยู่ใน localStorage/sessionStorage ของแต่ละ browser

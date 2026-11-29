@@ -6,36 +6,27 @@
   <title>สวนลุงนะ · SMART FARM MANAGEMENT SYSTEM</title>
   <link rel="manifest" href="./manifest.json"><link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg"><link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/favicon-64.png"><link rel="apple-touch-icon" href="./assets/icons/pwa-icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/reference-layout.css?v=2.2.0"><link rel="stylesheet" href="./css/auth.css?v=1.0.0">
-  <script type="module" src="./js/auth-gate.js?v=1.0.0"></script>
+  <link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/reference-layout.css?v=2.2.0"><link rel="stylesheet" href="./css/guest-mode.css?v=1.0.0">
+  <script type="module" src="./js/guest-mode.js?v=1.0.0"></script>
 </head>
-<body data-auth-state="checking">
-  <main id="authGate" class="auth-gate" aria-labelledby="authTitle">
-    <section class="auth-card">
-      <div class="auth-brand"><img src="./assets/logo/suanlungna-icon.svg" alt=""><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></div>
-      <p class="eyebrow">INVITE-ONLY ACCESS</p>
-      <h1 id="authTitle">เข้าสู่ระบบสวน</h1>
-      <p class="auth-intro">ใช้บัญชี Email/Password ที่เจ้าของระบบสร้างและอนุมัติไว้เท่านั้น ไม่มีปุ่มสมัครสมาชิกสาธารณะ</p>
-      <form id="authForm" class="auth-form" hidden>
-        <label for="authEmailInput">อีเมล<input id="authEmailInput" name="email" type="email" autocomplete="username" required></label>
-        <label for="authPasswordInput">รหัสผ่าน<input id="authPasswordInput" name="password" type="password" autocomplete="current-password" required></label>
-        <button id="authSubmit" type="submit">เข้าสู่ระบบ</button>
-      </form>
-      <p id="authStatus" class="auth-status" role="status" aria-live="polite" data-state="info">กำลังเริ่มต้น Firebase Authentication…</p>
-      <p class="auth-limit-note">ข้อจำกัดปัจจุบัน: GitHub Pages ยังเผยแพร่ไฟล์ static ต่อสาธารณะ การเข้าสู่ระบบนี้เป็นด่าน UI และตรวจ role สำหรับหน้าเว็บเท่านั้น ยังไม่คุ้มครองไฟล์ต้นฉบับหรือบังคับสิทธิ์คำสั่ง MQTT ที่ broker</p>
-    </section>
+<body data-auth-state="guest" data-access-mode="guest" data-user-role="viewer">
+  <main id="guestStartup" class="guest-startup" role="status" aria-live="polite">
+    <img src="./assets/logo/suanlungna-icon.svg" alt="">
+    <h1>กำลังเปิด Dashboard</h1>
+    <p id="guestStartupMessage">กำลังเริ่มโหมดผู้ชมแบบอ่านอย่างเดียว…</p>
+    <button id="guestRetry" class="button secondary" type="button" hidden>ลองโหลดอีกครั้ง</button>
   </main>
 <div id="appShell" class="app-shell" hidden>
   <header class="topbar">
     <a class="brand topbar-brand" href="#home"><img src="./assets/logo/suanlungna-icon.svg" alt="สวนลุงนะ"><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></a>
-    <div class="topbar-message"><span>ดูแลสวนได้ทุกที่</span><small>ชีวิตดีขึ้นทุกวัน</small></div>
+    <div class="topbar-message"><span>โหมดผู้ชม · อ่านอย่างเดียว</span><small>ดูข้อมูลได้ · สั่งงานอุปกรณ์และแก้การตั้งค่าไม่ได้</small></div>
     <div class="header-status" aria-label="สถานะระบบ">
       <span id="connection" class="connection-pill" data-state="offline"><i></i><span>ระบบออฟไลน์</span></span>
       <span class="header-updated">อัปเดตล่าสุด <b id="headerUpdated">ยังไม่มีข้อมูล</b></span>
       <button type="button" class="profile-chip" data-route="profile" aria-label="เปิดโปรไฟล์สวน"><img src="./assets/logo/suanlungna-icon.svg" alt=""><b>สวนลุงนะ</b><span aria-hidden="true">⌄</span></button>
-      <div id="authIdentity" class="auth-identity" hidden><span id="authIdentityEmail"></span><b id="authIdentityRole"></b><button id="logoutButton" type="button">ออกจากระบบ</button></div>
     </div>
   </header>
+  <div class="guest-banner" role="status"><b>โหมดผู้ชม · อ่านอย่างเดียว</b><span>ข้อมูลดูได้ แต่คำสั่งรีเลย์/โหมด/ตาราง การตั้งค่า และการเงินถูกปิดไว้</span></div>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <a class="brand sidebar-brand" href="#home"><img src="./assets/logo/suanlungna-icon.svg" alt="สวนลุงนะ"><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></a>
     <nav class="sidebar-nav" aria-label="เมนูหลัก">
@@ -71,7 +62,7 @@
       <details class="v2-ai-card" id="aiAssistant"><summary><img src="./assets/v2/ai-farm-helper.jpg" alt="ภาพประกอบผู้ช่วย AI" loading="lazy"><span><b>ผู้ช่วย AI · วิเคราะห์สถานะระบบ</b><small>อ่าน snapshot ล่าสุด · ไม่สั่งงานอุปกรณ์</small></span><i aria-hidden="true">⌄</i></summary><div class="ai-assistant-content"><p>การวิเคราะห์จะส่งข้อมูลที่ระบุนี้ไปยัง AI ผ่าน backend ที่ตั้งค่าไว้: สถานะ MQTT/ESP, heartbeat, DHT11 และเวลารับข้อมูล, threshold, สถานะรีเลย์, โหมด, Emergency Stop และ firmware</p><p class="ai-privacy-note">ไม่ส่ง MQTT credentials, IP, สมุดการเงิน, ตารางให้น้ำ, พิกัด หรือ log ดิบ · คำตอบเป็นข้อมูลประกอบการตรวจสอบ ไม่ใช่คำสั่งควบคุมหรือคำวินิจฉัย</p><div id="aiTurnstile" class="ai-turnstile" aria-label="ยืนยันก่อนเรียกใช้ AI"></div><button id="aiAnalyzeButton" class="button primary ai-analyze-button" type="button" disabled>วิเคราะห์ snapshot ล่าสุด</button><p id="aiSetupStatus" class="ai-setup-status" role="status" aria-live="polite">ยังไม่เชื่อมต่อ AI backend · ต้องตั้งค่า Worker endpoint และ Turnstile ก่อน</p><section id="aiResult" class="ai-result" aria-labelledby="aiResultHeading" hidden><div class="ai-result-header"><h3 id="aiResultHeading">ผลวิเคราะห์ AI</h3><small id="aiResultTime"></small></div><p id="aiResultStatus" class="ai-result-status"></p><p id="aiResultSummary" class="ai-result-summary"></p><p id="aiResultSystem" class="ai-result-system"></p><h4>สิ่งที่สังเกต</h4><ul id="aiObservations"></ul><h4>ความเสี่ยง</h4><ul id="aiRisks"></ul><h4>แนวทางให้ผู้ใช้ตรวจสอบ</h4><ul id="aiRecommendations"></ul><h4>ข้อมูลที่ขาดหรือขัดแย้ง</h4><ul id="aiMissing"></ul><h4>สิ่งที่ยังสรุปไม่ได้</h4><ul id="aiUnsupported"></ul><small class="ai-human-review-note">ตรวจค่ากับอุปกรณ์จริงก่อนตัดสินใจ · AI ไม่ได้ส่งคำสั่งไปยัง ESP8266</small></section></div></details>
     </section>
     <section class="page page-water" id="page-water" data-page="water">
-      <div class="page-heading route-heading"><span class="route-icon water-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">IRRIGATION CONTROL</p><h1>ระบบน้ำ</h1><p class="muted">ควบคุมการให้น้ำและอุปกรณ์ที่เกี่ยวข้อง แบบเรียลไทม์</p></div><span class="reference-badge">ข้อมูลจาก ESP8266</span></div>
+      <div class="page-heading route-heading"><span class="route-icon water-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">IRRIGATION STATUS</p><h1>ระบบน้ำ</h1><p class="muted">โหมดผู้ชม: ตรวจสถานะอุปกรณ์และตารางจาก ESP แบบอ่านอย่างเดียว</p></div><span class="reference-badge">ข้อมูลจาก ESP8266</span></div>
       <div class="water-status-strip card"><span class="status-light" data-status-for="waterDevice"></span><b>สถานะอุปกรณ์</b><strong id="waterDevice">ยังไม่มีข้อมูล</strong><span class="strip-divider"></span><span>โหมด</span><strong class="water-mode-chip" id="waterMode">ยังไม่มีข้อมูล</strong></div>
       <div class="water-workspace">
         <div class="water-control-column">
@@ -129,7 +120,7 @@
           <div class="system-check-row"><span class="system-check-icon">!</span><span>Emergency Stop</span><b id="systemEmergency">ยังไม่มีข้อมูล</b><small id="systemEmergencySource">รอสถานะจาก ESP8266</small></div>
           <div class="system-check-row"><span class="system-check-icon">⚠</span><span>Firmware error</span><b id="systemFirmwareError">ยังไม่มีข้อมูล</b><small id="systemFirmwareErrorDetail">ยังไม่มีข้อมูล</small></div>
           <p id="systemCheckResult" class="muted" role="status" aria-live="polite"></p>
-          <div class="system-version-grid"><div><span>Dashboard</span><b id="dashboardVersion">v2.2.0</b></div><div><span>Firmware baseline</span><b id="firmwareVersion">ยังไม่มีข้อมูล</b></div><div><span>Shell cache</span><b>lungna-shell-v26</b></div></div>
+          <div class="system-version-grid"><div><span>Dashboard</span><b id="dashboardVersion">v2.2.0</b></div><div><span>Firmware baseline</span><b id="firmwareVersion">ยังไม่มีข้อมูล</b></div><div><span>Shell cache</span><b>lungna-shell-v27</b></div></div>
           <div class="button-row"><button class="button secondary" id="reloadDashboard">โหลด Dashboard ใหม่</button></div>
         </div></details>
       </div>
@@ -185,7 +176,7 @@
       <div class="page-heading route-heading"><span class="route-icon profile-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">FARM PROFILE</p><h1>โปรไฟล์สวน</h1><p class="muted">สถานะอุปกรณ์และการตั้งค่าที่ใช้ในเบราว์เซอร์นี้</p></div></div>
       <section class="profile-status-grid" aria-label="สถานะระบบ"><article class="card"><p class="eyebrow">MQTT BROKER</p><strong id="profileMqtt">ออฟไลน์</strong><small id="profileConnectionReason">รอการเชื่อมต่อ</small></article><article class="card"><p class="eyebrow">ESP8266</p><strong id="profileEsp">ยังไม่มีข้อมูล</strong><small id="profileHeartbeat">รอ heartbeat</small></article><article class="card"><p class="eyebrow">FIRMWARE</p><strong id="profileFirmware">ยังไม่มีข้อมูล</strong><small>เวอร์ชันจาก heartbeat ของอุปกรณ์</small></article></section>
       <section class="profile-tool-grid" aria-label="เครื่องมือและรายละเอียด"><button type="button" class="card profile-tool" data-route="devices"><span aria-hidden="true">▣</span><b>อุปกรณ์และเซนเซอร์</b><small>ESP8266 · DHT11 · RTC</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="system"><span aria-hidden="true">⚙</span><b>การเชื่อมต่อและตั้งค่า</b><small>MQTT · เกณฑ์แจ้งเตือน · diagnostics</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="water"><span aria-hidden="true">◷</span><b>ระบบน้ำและตารางเวลา</b><small>ควบคุมเมื่อ ESP online เท่านั้น</small><i aria-hidden="true">→</i></button><button type="button" class="card profile-tool" data-route="weather"><span aria-hidden="true">☼</span><b>พยากรณ์อากาศ</b><small>ข้อมูลภูมิภาคจาก Open-Meteo</small><i aria-hidden="true">→</i></button></section>
-      <section class="card profile-storage-note"><h2>ข้อมูลและความเป็นส่วนตัว</h2><p>Firebase Authentication ใช้ล็อกอิน และ RTDB ใช้ตรวจสมาชิก/บทบาท · MQTT credentials และสมุดรายรับ–รายจ่ายยังจัดเก็บในเบราว์เซอร์นี้</p><p>GitHub Pages ยังเปิด source/static assets สาธารณะ และ role gate ฝั่ง browser ไม่ใช่ broker authorization · Dashboard ไม่ใช่ OTA updater และไม่อัปโหลด firmware</p></section>
+      <section class="card profile-storage-note"><h2>ข้อมูลและความเป็นส่วนตัว</h2><p>ขณะนี้ Dashboard เปิดให้ดูแบบผู้ชมโดยไม่ต้องล็อกอิน · คำสั่งอุปกรณ์ การตั้งค่า และข้อมูลการเงินยังถูกปิดในหน้าจอนี้</p><p>GitHub Pages ยังเปิด source/static assets สาธารณะ และข้อจำกัดฝั่ง browser ไม่ใช่ broker authorization · Dashboard ไม่ใช่ OTA updater และไม่อัปโหลด firmware</p></section>
     </section>
   </main>
   <footer class="site-footer"><span>สวนลุงนะ • Smart Farm</span><span>Firmware <b id="footerFirmware">ยังไม่มีข้อมูล</b> · Dashboard v2.2.0</span></footer>

@@ -23,7 +23,8 @@ const context = {
   console, Date, Math, JSON, Number, String, Object, Array, Set, Map, Error, Promise, URL,
   structuredClone, CustomEvent: CE, setTimeout, clearTimeout, setInterval, clearInterval,
   localStorage: store, sessionStorage: store,
-  window: { dispatchEvent() {}, addEventListener() {} },
+  document: { body: { dataset: { userRole: 'operator' } } },
+  window: { dispatchEvent() {}, addEventListener() {}, SmartFarmAccessPolicy: { canOperate: role => ['owner', 'operator'].includes(role) } },
   SmartFarmConfig: config
 };
 context.window.SmartFarmConfig = config;
@@ -49,6 +50,14 @@ manager.client = {
   assert.throws(() => manager.normalizeBrokerUrl('mqtt://farm-example.emqxsl.com:1883'), /WSS/);
   assert.throws(() => manager.normalizeBrokerUrl('wss://farm-example.emqxsl.com:8884/mqtt'), /8084/);
   assert.throws(() => manager.normalizeBrokerUrl('wss://farm-example.emqxsl.com/not-mqtt'), /path/);
+
+  context.document.body.dataset.userRole = 'viewer';
+  const publishCountBeforeViewerAttempts = published.length;
+  await assert.rejects(manager.commandRelay('pump', true), /โหมดผู้ชม/);
+  await assert.rejects(manager.commandMode('AUTO'), /โหมดผู้ชม/);
+  await assert.rejects(manager.commandSchedule('pump', {}), /โหมดผู้ชม/);
+  assert.equal(published.length, publishCountBeforeViewerAttempts, 'viewer role cannot publish any actuator command');
+  context.document.body.dataset.userRole = 'operator';
 
   const modePromise = manager.commandMode('AUTO');
   assert.equal(published.at(-1).topic, 'smartfarm/mode/set');
@@ -141,5 +150,5 @@ manager.client = {
   assert.equal(state.get().emergency.active, true);
   manager.message('smartfarm/system/error', JSON.stringify({ code: 'RELAY_BLOCKED', message: 'Emergency Stop active' }), false);
   assert.equal(state.get().systemError.code, 'RELAY_BLOCKED');
-  console.log('PASS MQTT contract: relay/mode/schedule commands, schedule ESP ACK, invalid payload and offline reset');
+  console.log('PASS MQTT contract: viewer publish denial, relay/mode/schedule commands, schedule ESP ACK, invalid payload and offline reset');
 })().catch(error => { console.error(error); process.exitCode = 1; });

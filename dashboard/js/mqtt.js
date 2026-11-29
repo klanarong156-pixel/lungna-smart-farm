@@ -3,6 +3,8 @@
 
   const cfg = SmartFarmConfig.mqtt;
   const topics = cfg.topics;
+  const canOperate = () => Boolean(window.SmartFarmAccessPolicy?.canOperate(document.body?.dataset?.userRole || ''));
+  const readOnlyRejection = () => Promise.reject(Error('โหมดผู้ชมเป็นแบบอ่านอย่างเดียว ไม่สามารถส่งคำสั่ง MQTT ได้'));
   const manager = {
     client: null,
     manualStop: false,
@@ -257,6 +259,7 @@
     },
 
     commandRelay(id, target, hooks = {}) {
+      if (!canOperate()) return readOnlyRejection();
       if (!Object.hasOwn(FarmState.get().relays, id)) return Promise.reject(Error('unknown relay'));
       if (!this.client?.connected) return Promise.reject(Error('MQTT ยังไม่เชื่อมต่อ'));
       if (this.pending.has(id)) return Promise.reject(Error('กำลังรอการยืนยันคำสั่งก่อนหน้า'));
@@ -284,6 +287,7 @@
     },
 
     commandMode(mode) {
+      if (!canOperate()) return readOnlyRejection();
       if (!['AUTO', 'MANUAL'].includes(mode)) return Promise.reject(Error('ไม่รองรับ mode นี้ใน firmware'));
       if (!this.client?.connected) return Promise.reject(Error('MQTT ยังไม่เชื่อมต่อ'));
       if (this.pendingMode) return Promise.reject(Error('กำลังรอการยืนยัน mode ก่อนหน้า'));
@@ -307,6 +311,7 @@
     },
 
     commandSchedule(id, payload) {
+      if (!canOperate()) return readOnlyRejection();
       let target;
       try { target = FarmState.normalizeSchedule(id, payload); }
       catch (error) { return Promise.reject(error); }

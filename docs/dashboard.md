@@ -1,17 +1,17 @@
-# Dashboard V2.1 — เมนูและแนวทางใช้งาน
+# Dashboard — เมนูและแนวทางใช้งาน
 
-## เมนูหลัก 4 รายการ
+## เมนูใน guest viewer mode
 
 | เมนู | route/view | หน้าที่ |
 |---|---|---|
-| หน้าหลัก | `#home` | สถานะ MQTT/ESP, ค่า DHT11, ทางลัดรีเลย์ 4 ช่อง, ภาพแปลงที่ระบุว่าเป็นภาพประกอบ, สรุประบบน้ำ/ตาราง, แนวโน้มในเบราว์เซอร์นี้ และเหตุการณ์ การควบคุมยังอยู่หน้า Water |
-| รายงาน | `#finance` → Records/Finance | สมุดบันทึกผลผลิตและรายรับ–รายจ่าย ยอดรวม ยอดค้างรับ และส่งออก CSV เก็บในเบราว์เซอร์นี้ ไม่มี cloud sync |
+| หน้าหลัก | `#home` | สถานะ MQTT/ESP, ค่า DHT11, ทางลัดดูสถานะรีเลย์ 4 ช่อง, ภาพประกอบ, สรุประบบน้ำ/ตาราง, แนวโน้มในเบราว์เซอร์นี้ และเหตุการณ์ ไม่มีการสั่งงาน |
+| รายงาน | ถูกซ่อนใน guest mode | ข้อมูลการเงินและการส่งออก CSV ไม่เปิดให้ guest |
 | แจ้งเตือน | `#events` → Records/Events | ประวัติเหตุการณ์ ตัวกรองยังไม่อ่าน รายละเอียด/แนวทางตรวจสอบ และสถานะ Emergency Stop หรือ sensor threshold badge นับเหตุการณ์ที่ยังไม่อ่านจริง และซ่อนเมื่อเป็นศูนย์ |
-| โปรไฟล์ | `#profile` | สถานะ MQTT/ESP/Firmware พร้อมทางลัดไปหน้าอุปกรณ์ การเชื่อมต่อ/ตั้งค่า ระบบน้ำ และอากาศ บัญชี Firebase แบบ invite-only ตรวจ membership จาก RTDB ก่อนเปิดหน้า dashboard |
+| โปรไฟล์ | `#profile` | สถานะ MQTT/ESP/Firmware และทางลัดไปหน้าอุปกรณ์ ระบบน้ำ และอากาศ; ไม่มีการบังคับ Firebase Login ในโหมดชั่วคราวนี้ |
 
-ทั้ง desktop sidebar และ mobile bottom bar แสดงเฉพาะ 4 เมนูหลัก หน้ายูทิลิตีเดิมยังเปิดจากลิงก์บริบทและ direct hash ได้: `#water`, `#devices`, `#system`, `#weather`; `#settings` และ `#connection-page` ยังคงไปหน้า System. `#records` เปิดมุมมองเหตุการณ์ ส่วน `#events` และ `#finance` เดิมยังใช้ได้ ปุ่ม Reports/Alerts เปิด panel การเงิน/เหตุการณ์เดิม ไม่สร้าง data store ซ้ำ
+ทั้ง desktop sidebar และ mobile bottom bar ซ่อน Reports ใน guest mode. Guest เปิด `#home`, `#water`, `#devices`, `#weather`, `#events` และ `#profile` เพื่อดูข้อมูลได้; `#system`, `#settings`, `#connection-page`, `#finance` และตัวเลือก finance ถูกบล็อก/ซ่อนตาม role `viewer`.
 
-ระบบอนุญาตเฉพาะบัญชีที่เจ้าของสร้างล่วงหน้าและมี RTDB record `/members/{uid}` รูปแบบ `{ "active": true, "role": "owner|operator|viewer" }`; ไม่มี public sign-up. Owner จัดการ settings/finance ได้, Operator ใช้ dashboard และควบคุมเมื่อ safety conditions ผ่าน, Viewer ดูข้อมูลโดยไม่มีสิทธิ์ส่งคำสั่ง. Role checks นี้ทำงานใน browser เท่านั้น; source/assets ของ GitHub Pages ยังเป็น public, finance ยัง localStorage และ MQTT broker ยังไม่บังคับ role ACL. โค้ดนี้ยังไม่ deploy และไม่มีบัญชี/member record ถูกสร้าง.
+Guest mode ปัจจุบันไม่ตรวจบัญชีหรือ RTDB membership และกำหนด browser session เป็น `viewer`. Role model ที่เตรียมไว้สำหรับอนาคตคือ `/members/{uid}` รูปแบบ `{ "active": true, "role": "owner|operator|viewer" }`; ไม่มี public sign-up. Auth gate ยังคงอยู่ใน repository แต่ไม่ได้ถูกโหลดจากหน้าเริ่มต้น. Role checks และ MQTT client guards ทำงานใน browser เท่านั้น; source/assets ยังเป็น public และไม่ได้ทดแทน broker ACL.
 
 ## ความจริงของข้อมูลและความปลอดภัย
 
@@ -23,13 +23,13 @@ Firmware ที่ตรวจสอบเป็น ESP8266 V7.2.1-PHYSICAL-AP-B
 
 ## ระบบน้ำ การตั้งค่า และอากาศ
 
-หน้า Water คงการควบคุมรีเลย์ 4 ช่อง โหมด AUTO/MANUAL และตาราง 4 ช่วงต่อรีเลย์ไว้ตาม contract ใน [`mqtt-topics.md`](mqtt-topics.md): relay set/status `ON`/`OFF`, mode `AUTO`/`MANUAL` และ schedule JSON 4 slots. ตารางตรวจรูปแบบเวลา/ช่วงทับซ้อนก่อนบันทึก และถือว่าสำเร็จเมื่อ ESP ส่ง `schedule/status` ตรงกัน ตารางทำงานตามเวลาของ ESP ในโหมด AUTO. ห้ามทดสอบ actuator กับระบบ production โดยไม่มีแผนความปลอดภัยภาคสนาม
+หน้า Water ใน guest mode ใช้ดูสถานะรีเลย์ 4 ช่อง โหมด AUTO/MANUAL และตารางจาก ESP ตาม contract ใน [`mqtt-topics.md`](mqtt-topics.md). ปุ่ม relay/mode และ schedule fields ถูกปิด; MQTT client ปฏิเสธ publish เมื่อ role เป็น viewer. เมื่อเปิด role ระบบในอนาคต ให้ใช้ safety/ACK checks เดิม และห้ามทดสอบ actuator กับ production โดยไม่มีแผนความปลอดภัยภาคสนาม
 
-หน้า System คงการตั้งค่า MQTT ในเบราว์เซอร์ การเลือกจำ credential เกณฑ์แจ้งเตือน DHT11 และ diagnostics เดิม Firebase Email/Password gate ตรวจ membership จาก RTDB ก่อนโหลด dashboard แต่ไม่ใช่ server-side authorization สำหรับ MQTT; MQTT credentials ยังอยู่ใน browser และควรจำกัด broker ACL ตาม topic. Dashboard ไม่ได้อัปโหลด firmware; OTA ยังเป็นกระบวนการบนอุปกรณ์/LAN. Weather เป็นพยากรณ์ Open-Meteo ระดับภูมิภาค ไม่ใช่ค่าจาก DHT11 หรือสัญญาณเตือนภัยท้องถิ่น
+หน้า System และการตั้งค่า MQTT ถูกซ่อน/บล็อกใน guest mode. Browser ที่มี MQTT password บันทึกไว้แล้วจะ auto-connect ตามพฤติกรรมเดิม; browser ใหม่จะไม่เชื่อมต่อจนกว่าจะมี credential ที่เหมาะสม (ไม่มี credential ถูกฝังใน source). การเปิด Firebase Email/Password กลับต้อง restore login UI/entrypoint แยกต่างหาก และยังไม่ใช่ server-side authorization สำหรับ MQTT; EMQX ควรบังคับ topic ACL. Dashboard ไม่ได้อัปโหลด firmware; OTA ยังเป็นกระบวนการบนอุปกรณ์/LAN. Weather เป็นพยากรณ์ Open-Meteo ระดับภูมิภาค ไม่ใช่ค่าจาก DHT11 หรือสัญญาณเตือนภัยท้องถิ่น
 
 ## ข้อมูลในเบราว์เซอร์และการตรวจสอบ
 
-ประวัติเหตุการณ์/แนวโน้มเซนเซอร์ เกณฑ์แจ้งเตือน และสมุดการเงินเก็บใน browser storage ตามฟังก์ชันเดิม ไม่มี cloud backup และไม่ใช่ประวัติรวมจากหลายอุปกรณ์ PWA shell ปัจจุบันใช้ cache `lungna-shell-v26`; Service Worker ลบเฉพาะ cache เก่าที่มี prefix `lungna-shell-*` และคง cache ของระบบอื่นไว้. โค้ดแอปไม่เก็บ AI snapshot เป็นประวัติ แต่การประมวลผลหรือ retention ฝั่ง AI provider ขึ้นกับ provider/account policy และต้องตรวจสอบก่อนเปิดใช้
+ประวัติเหตุการณ์/แนวโน้มเซนเซอร์ เกณฑ์แจ้งเตือน และสมุดการเงินเก็บใน browser storage ตามฟังก์ชันเดิม ไม่มี cloud backup และไม่ใช่ประวัติรวมจากหลายอุปกรณ์ PWA shell ปัจจุบันใช้ cache `lungna-shell-v27`; Service Worker ลบเฉพาะ cache เก่าที่มี prefix `lungna-shell-*` และคง cache ของระบบอื่นไว้. โค้ดแอปไม่เก็บ AI snapshot เป็นประวัติ แต่การประมวลผลหรือ retention ฝั่ง AI provider ขึ้นกับ provider/account policy และต้องตรวจสอบก่อนเปิดใช้
 
 ก่อน deploy ให้รัน `./scripts/pre-deploy-check.sh` ซึ่งตรวจ syntax, manifest, tests, firmware source contract และ static asset paths. การตรวจ MQTT hardware เป็นแบบ opt-in/read-only และไม่อยู่ใน predeploy ปกติ; การทดสอบ relay, pump, MQTT จริง และ OTA ต้องทำแยกในสถานที่อย่างปลอดภัย
 
