@@ -1,71 +1,70 @@
-# Deploy Dashboard สำหรับใช้งานจริง
+# คู่มือ Deploy Dashboard
 
-Dashboard เป็น static site ไม่มี server-side runtime หรือ build bundler ดังนั้นค่าที่ JavaScript ใช้จะถูกส่งไปยัง browser ของผู้ใช้ทุกคน การเก็บค่าใน GitHub Actions Variables หรือ Secrets แล้วฝังลงไฟล์ frontend ตอน build ไม่ได้ทำให้ค่านั้นเป็นความลับ
+Dashboard เป็นเว็บ static ไฟล์ที่ส่งไปยัง browser โดยตรง ดังนั้นค่าที่อยู่ใน JavaScript หรือไฟล์ build สามารถมองเห็นได้จากผู้เข้าชม ห้ามใส่ API secret, รหัสผ่าน หรือ private key ลงใน frontend
 
-## เลือกช่องทางเผยแพร่
+## เลือกที่เผยแพร่
 
-แนะนำ GitHub Pages หากต้องการใช้ workflow ที่มีอยู่แล้ว โดยจะ deploy เมื่อ push ไป `main` และสั่ง deploy เองได้จาก GitHub Actions เมื่อเลือก branch `main` เท่านั้น อีกทางเลือกคือ Firebase Hosting ซึ่งใช้ project `lungna-smart-farm` เดิมได้ และคำสั่ง deploy ด้านล่างจำกัดเฉพาะ Hosting ไม่เผยแพร่ Realtime Database Rules
+- **GitHub Pages** — ใช้ workflow ที่เตรียมไว้แล้ว เหมาะกับการเผยแพร่ผ่าน repository; push ไป `main` แล้ว workflow จะ deploy อัตโนมัติ
+- **Firebase Hosting** — เผยแพร่ไฟล์จาก `dashboard/` ไปยัง Firebase project `lungna-smart-farm`
 
-## GitHub Pages
+ทั้งสองช่องทางเผยแพร่หน้าเว็บต่อสาธารณะ และใช้ dashboard ชุดเดียวกัน ปัจจุบัน deploy ไปแล้วที่ [GitHub Pages](https://klanarong156-pixel.github.io/lungna-smart-farm/) และ [Firebase Hosting](https://lungna-smart-farm.web.app/)
 
-1. ใน GitHub เปิด repository `klanarong156-pixel/lungna-smart-farm` แล้วไปที่ **Settings → Pages** เลือก Source เป็น **GitHub Actions**
-2. ตรวจว่า workflow `.github/workflows/pages.yml` มีสิทธิ์ใช้งาน Pages และ deploy environment `github-pages` ตามที่ GitHub Actions กำหนด
-3. บนเครื่องที่มี working copy ให้ตรวจ branch และทดสอบก่อน:
+## ก่อน deploy
 
-   ```sh
-   git switch main
-   git pull --ff-only origin main
-   ./scripts/pre-deploy-check.sh
-   git status --short
-   ```
+ใช้ Node.js และ npm จาก root ของ repository แล้วตรวจสถานะไฟล์และรันทดสอบ:
 
-4. หลังการเปลี่ยนแปลงพร้อมแล้ว ให้ commit และ push ไป `main` ตามขั้นตอนปกติของผู้ดูแล จากนั้นติดตาม **Actions → Deploy dashboard to GitHub Pages** จนสำเร็จ
-5. หากต้องการสั่ง manual: เปิด **Actions → Deploy dashboard to GitHub Pages → Run workflow**, เลือก `main` แล้วกด **Run workflow**
-6. URL ปัจจุบันคือ `https://klanarong156-pixel.github.io/lungna-smart-farm/` หลัง workflow สำเร็จ
+```sh
+git status --short
+./scripts/pre-deploy-check.sh
+```
 
-Pull request จะรันการตรวจสอบ แต่ไม่เผยแพร่หน้าเว็บ ส่วนการสั่ง workflow ด้วยตนเองบน branch อื่นจะไม่ deploy
+การตรวจนี้ครอบคลุม JavaScript, config, Auth policy, dashboard, MQTT/state contract และ firmware contract ส่วน MQTT hardware check จะข้ามโดยปริยาย หากต้องการให้เชื่อม broker จริง ให้อ่านหัวข้อ “MQTT hardware check” ด้านล่าง
 
-## Firebase Hosting
+## เผยแพร่ผ่าน GitHub Pages
 
-กำหนด Hosting public root เป็น `dashboard/` ใน `firebase.json` แล้ว การตั้งค่านี้อยู่ร่วมกับ database rules ได้ แต่ให้ deploy ด้วย `--only hosting` เท่านั้น เพื่อไม่เปลี่ยน RTDB Rules โดยไม่ตั้งใจ
+1. ใน GitHub เปิด **Settings → Pages** แล้วเลือก Source เป็น **GitHub Actions**
+2. push commit ไป branch `main`; workflow `.github/workflows/pages.yml` จะ build ตรวจ และ deploy หน้าเว็บ
+3. ติดตามผลที่ **Actions → Deploy dashboard to GitHub Pages**
 
-ติดตั้ง Node.js/npm ที่รองรับ และจาก root ของ repository รัน:
+ต้องการสั่ง deploy ด้วยตนเอง ให้เปิด workflow เดียวกันใน **Actions → Run workflow** แล้วเลือก `main` เท่านั้น Pull request จะรันการตรวจสอบแต่ไม่เผยแพร่
+
+## เผยแพร่ผ่าน Firebase Hosting
+
+ใน `firebase.json` ตั้ง Hosting public directory เป็น `dashboard/` ไว้แล้ว หากต้องการ deploy จากเครื่องที่ล็อกอินบัญชี Google ซึ่งมีสิทธิ์ใน Firebase project ให้รันจาก root repository:
 
 ```sh
 npx firebase-tools login
 npx firebase-tools projects:list
-npx firebase-tools use lungna-smart-farm
 ./scripts/pre-deploy-check.sh
 npx firebase-tools deploy --only hosting --project lungna-smart-farm
 ```
 
-CLI อาจถามยืนยันการติดตั้ง Firebase Tools ผ่าน `npx` ในครั้งแรก หากต้องการทดสอบ Hosting ในเครื่องก่อน สามารถใช้ `npx firebase-tools emulators:start --only hosting --project lungna-smart-farm`.
+คำสั่ง `--only hosting` เผยแพร่เฉพาะเว็บ ไม่ deploy หรือแก้ Realtime Database Rules URL หลัง deploy คือ `https://lungna-smart-farm.web.app/` คำสั่งจำลอง Hosting ในเครื่องคือ:
 
-หลัง deploy สำเร็จ Firebase CLI จะแสดง URL ของ Hosting หากเปิด Email/Password Authentication ให้เพิ่ม hostname ของเว็บที่ deploy แล้วที่ **Firebase Console → Authentication → Settings → Authorized domains**:
+```sh
+npx firebase-tools emulators:start --only hosting --project lungna-smart-farm
+```
 
-- GitHub Pages: `klanarong156-pixel.github.io` (ไม่ใส่ path `/lungna-smart-farm/`)
-- Firebase Hosting: `lungna-smart-farm.web.app` และ/หรือ `lungna-smart-farm.firebaseapp.com` ตาม URL ที่ใช้งาน
-- Custom domain: เพิ่ม hostname ของโดเมนนั้นด้วย
+## ตั้งค่า Firebase Auth
 
-จากนั้นตรวจว่ามีบัญชีผู้ใช้และ `/members/{uid}` ที่ `active` ตาม role/ขั้นตอนใน [`firebase-auth-setup.md`](firebase-auth-setup.md) แล้วทดสอบ sign-in, sign-out และการปฏิเสธผู้ใช้ที่ไม่มี membership
+ใน Firebase Console เปิด **Authentication → Sign-in method → Email/Password** แล้วเพิ่ม hostname ของเว็บที่ใช้ใน **Authentication → Settings → Authorized domains**:
 
-## Public configuration กับ secrets
+- GitHub Pages: `klanarong156-pixel.github.io` — ใส่เฉพาะ hostname ไม่ใส่ `/lungna-smart-farm/`
+- Firebase Hosting: `lungna-smart-farm.web.app` และ/หรือ `lungna-smart-farm.firebaseapp.com`
+- Custom domain: เพิ่ม hostname ของโดเมนนั้น
 
-| ประเภท | ตำแหน่ง/การจัดการ | หมายเหตุ |
-| --- | --- | --- |
-| Firebase Web SDK config (`apiKey`, `authDomain`, `databaseURL`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`) | `dashboard/js/firebase-config.mjs` | เป็น public client configuration ที่ browser ต้องใช้ ไม่ใช่ service-account key; ปกป้องข้อมูลด้วย Firebase Auth และ RTDB Rules |
-| Turnstile Site Key และ Worker URL | frontend config ที่ระบุใน `docs/ai-assistant.md` | เป็นค่าฝั่ง client ที่เปิดเผยได้; จำกัด hostname ให้ถูกต้อง |
-| `AI_API_KEY` และ `TURNSTILE_SECRET` | Cloudflare Worker Secrets เท่านั้น | ห้ามใส่ใน `dashboard/`, Git, GitHub Pages, JavaScript, localStorage หรือไฟล์ที่ build แล้ว |
-| Service-account JSON/private key, MQTT username/password, OTA password | ห้ามเผยแพร่ใน dashboard หรือ repository | ใช้เฉพาะ server/firmware/configuration ที่เหมาะสม และอย่าใส่ลง frontend build variables |
-| Worker vars เช่น `AI_MODEL`, `ALLOWED_ORIGIN`, `TURNSTILE_HOSTNAME` | `ai-worker/wrangler.toml` | ค่ากำหนดการทำงานที่ไม่ใช่ credentials; ตรวจ origin/hostname ก่อน deploy |
+สร้างบัญชีผู้ใช้และ membership `/members/{uid}` ที่ active ตาม role ที่ต้องการก่อนทดสอบ sign-in; ดูรายละเอียดใน [`firebase-auth-setup.md`](firebase-auth-setup.md). การ deploy หน้าเว็บไม่ได้สร้างบัญชีผู้ใช้ให้
 
-Static frontend ไม่มี environment variables ลับที่ต้องตั้งใน GitHub สำหรับ deploy นี้ เพราะ Firebase Web config อยู่ใน source ในฐานะ public config และหน้าเว็บโหลด JavaScript ที่ browser อ่านได้ หากต้องย้าย public config ไป GitHub Actions Variables เพื่อสะดวกต่อการเลือก environment ก็ยังต้องถือว่าค่านั้นเปิดเผยต่อผู้เข้าชม และ workflow ต้องเขียนค่าลง artifact; อย่าใส่ private key หรือ API secret ในตัวแปรเหล่านั้น
+## ตั้งค่า public config และ secrets
 
-ข้อแนะนำเพิ่มเติม: จำกัด Firebase API key ใน Google Cloud Console ให้ตรง API และเว็บไซต์ที่ใช้จริงเมื่อทำได้ และตรวจ RTDB Rules ก่อนเปิดให้ผู้ใช้ทั่วไปเข้าถึง อย่าใช้การซ่อน Web API key แทนการกำหนด Rules
+**ไม่ต้องสร้าง GitHub Environment Variables หรือ Secrets สำหรับ Firebase Web SDK config ของเว็บ static นี้** ค่าใน `dashboard/js/firebase-config.mjs` เช่น `apiKey`, `authDomain`, `databaseURL`, `projectId` และ `appId` เป็น public client config ที่ browser ต้องอ่านได้ ไม่ใช่ service-account key สิทธิ์ข้อมูลต้องบังคับด้วย Firebase Auth และ RTDB Rules ไม่ใช่การซ่อน Web API key
 
-## Secrets สำหรับ AI Worker (แยก deploy)
+- Turnstile Site Key และ Worker URL เป็นค่าที่เปิดเผยใน browser ได้ แต่ต้องกำหนด hostname/origin ให้ตรงกับเว็บ
+- `AI_API_KEY` และ `TURNSTILE_SECRET` ต้องอยู่ใน Cloudflare Worker Secrets เท่านั้น
+- ห้ามเผยแพร่ service-account JSON/private key, MQTT password หรือ OTA password ใน Git, frontend, GitHub Pages หรือไฟล์ build
+- Worker vars เช่น `AI_MODEL`, `ALLOWED_ORIGIN` และ `TURNSTILE_HOSTNAME` เป็นค่ากำหนดการทำงานที่ไม่ใช่ credentials
 
-ถ้าเปิดใช้ผู้ช่วย AI ให้ตั้ง secrets ใน Cloudflare Worker จากโฟลเดอร์ `ai-worker/`:
+หากต้องเปิดหรือ deploy AI Worker ให้ดำเนินการแยกจากการ deploy dashboard:
 
 ```sh
 cd ai-worker
@@ -75,22 +74,40 @@ npx wrangler secret put TURNSTILE_SECRET
 npx wrangler deploy
 ```
 
-เมื่อ CLI ถาม ให้ป้อนค่าลับใน prompt โดยตรง อย่าใส่ค่าจริงในคำสั่งที่เก็บใน shell history หรือ commit ลงไฟล์ `wrangler.toml`. ตรวจ `ALLOWED_ORIGIN`, `TURNSTILE_HOSTNAME`, model, rate limit และ public Turnstile Site Key ให้ตรงกับ origin ที่ deploy ก่อนเปิดใช้งาน ปรับ endpoint/site key ฝั่ง dashboard ตามคู่มือ [`ai-assistant.md`](ai-assistant.md) หากเปลี่ยน domain
+ป้อน secret ใน prompt ของ CLI อย่าใส่ค่าจริงในคำสั่งหรือ `wrangler.toml`; ตรวจ URL, origin, hostname, model และ usage budget ก่อนเปิดให้ผู้ใช้
 
-การตั้งค่า secret และการ deploy Worker เป็นขั้นตอนแยกจาก GitHub Pages/Firebase Hosting; อย่ารันหากยังไม่ได้เตรียมบัญชีและค่าจริงที่จำเป็น
+## MQTT hardware check แบบอ่านอย่างเดียว
+
+การตรวจนี้เชื่อม broker และ subscribe สถานะเท่านั้น ไม่ publish relay, mode หรือ schedule command ระบบเช็ก heartbeat จริง, firmware version, RSSI, heap, clock/RTC, ค่า DHT11 และสถานะ relay 4 ช่อง
+
+ต้องมี `MQTT_URL`, `MQTT_USERNAME` และ `MQTT_PASSWORD` ที่ใช้กับ broker จริงก่อน สคริปต์รองรับ `mqtts://` หรือ `wss://` เท่านั้น ใช้บัญชีที่มีสิทธิ์อ่าน status topics ที่จำเป็น และไม่ควรนำ credential ควบคุมอุปกรณ์มาใช้ซ้ำ หากยังไม่มี `node_modules/mqtt` ให้ติดตั้ง dependency ก่อนด้วย `npm ci`
+
+ตัวอย่าง Bash (Linux, macOS, WSL หรือ Git Bash) ให้ป้อนรหัสผ่านแบบไม่แสดงบนหน้าจอและไม่ใส่ไว้ในคำสั่ง:
+
+```sh
+export MQTT_HEALTHCHECK=1
+read -rp 'MQTT URL (mqtts://host:8883 หรือ wss://host:8084/mqtt): ' MQTT_URL
+read -rp 'MQTT username: ' MQTT_USERNAME
+read -rsp 'MQTT password: ' MQTT_PASSWORD; printf '\n'
+export MQTT_URL MQTT_USERNAME MQTT_PASSWORD
+export EXPECTED_FIRMWARE='V7.2.1-PHYSICAL-AP-BUTTON'
+./scripts/pre-deploy-check.sh
+unset MQTT_HEALTHCHECK MQTT_URL MQTT_USERNAME MQTT_PASSWORD EXPECTED_FIRMWARE
+```
+
+เมื่อทุกอย่างพร้อม สคริปต์จะแสดง `connected; subscribed read-only ...` แล้วรายงาน `PASS` หรือสาเหตุที่ตรวจไม่ผ่าน หากขาด URL หรือ credential จะหยุดก่อนเชื่อมต่อ broker; หากเชื่อมไม่ได้หรือไม่ได้รับ live heartbeat/telemetry ภายในเวลาที่กำหนด จะรายงาน `FAILED` โดยไม่ส่งคำสั่งควบคุม
 
 ## ตรวจหลัง deploy
 
-- เปิด URL ด้วย HTTPS และตรวจว่า CSS, JavaScript, รูปภาพ และ manifest โหลดได้โดยไม่มี 404 ใน Developer Tools
-- ทดสอบเข้าสู่ระบบด้วยบัญชี active และตรวจว่าผู้ใช้ที่ไม่มี membership ถูกปฏิเสธ
-- ตรวจการอ่านข้อมูลจาก RTDB ภายใต้บัญชีที่ได้รับสิทธิ์ และทดสอบว่าผู้ใช้ที่ไม่ได้รับอนุญาตอ่าน/เขียนไม่ได้
-- ทดสอบ dashboard บนอุปกรณ์จริงและตรวจ MQTT connection/สถานะอุปกรณ์; Auth ไม่ได้แทน broker authorization และ static browser MQTT credentials ยังไม่เป็นความลับ
-- หากเปิด AI Worker ให้ทดสอบ origin ที่อนุญาต, Turnstile และ rate limit แยกต่างหาก โดยตั้ง usage budget ที่ผู้ให้บริการ AI ด้วย
-- อย่าสรุปว่าการ deploy สำเร็จหมายถึงระบบฮาร์ดแวร์, broker หรือ Firebase Auth ได้ผ่านการทดสอบ end-to-end แล้ว
+1. เปิด URL ผ่าน HTTPS แล้วดูว่า HTML, CSS, JavaScript, รูปภาพ และ manifest โหลดได้โดยไม่มี 404
+2. ทดลอง sign-in ด้วยบัญชีที่มี membership active และยืนยันว่าบัญชีที่ไม่มีสิทธิ์ถูกปฏิเสธ
+3. ทดสอบการอ่านข้อมูล RTDB ด้วยบัญชีที่ได้รับอนุญาต และยืนยัน Rules ไม่เปิดสิทธิ์เกินจำเป็น
+4. ถ้าต้องตรวจฮาร์ดแวร์ ให้รัน MQTT hardware check ตามด้านบน; การ deploy ไม่ได้ยืนยันว่า broker หรือ ESP เชื่อมต่อปกติ
+5. หากเปิด AI ให้ทดสอบ Turnstile, origin และ rate limit พร้อมกำหนด usage budget ที่ผู้ให้บริการ AI
 
-## อ้างอิง
+## เอกสารทางการ
 
-- [GitHub Pages: publishing with GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+- [GitHub Pages with GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 - [Firebase Hosting quickstart](https://firebase.google.com/docs/hosting/quickstart)
 - [GitHub Actions variables](https://docs.github.com/actions/learn-github-actions/variables)
 - [GitHub Actions secrets](https://docs.github.com/actions/security-guides/using-secrets-in-github-actions)

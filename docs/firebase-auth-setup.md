@@ -1,6 +1,6 @@
 # Firebase Auth and membership setup
 
-This repository contains an invite-only Firebase Email/Password gate for the dashboard. Email/Password is enabled in the existing `lungna-smart-farm` project, GitHub Pages domain authorization and the locked RTDB rules have already been configured in the Console, and the rules are mirrored by [`database.rules.json`](../database.rules.json). The application change itself has not been deployed. No account or membership record has been created.
+This repository contains an invite-only Firebase Email/Password gate for the dashboard. Email/Password is enabled in the existing `lungna-smart-farm` project, GitHub Pages domain authorization and the locked RTDB rules have already been configured in the Console, and the rules are mirrored by [`database.rules.json`](../database.rules.json). The dashboard has been deployed to GitHub Pages and Firebase Hosting. No account or membership record has been created by this task.
 
 ## Provision an invited member (manual owner action)
 
@@ -17,6 +17,10 @@ This repository contains an invite-only Firebase Email/Password gate for the das
 
    Use `operator` or `viewer` for other invited users. The first owner account needs `owner` because there is deliberately no public/admin signup path. Update membership through the Firebase Console or a trusted admin environment; clients cannot write membership records.
 4. After the dashboard code has been deployed through the separately authorized release process, sign in on the authorized GitHub Pages site. A missing/inactive membership or unknown role must fail closed. The dashboard watches the record during a session and signs out if `active` becomes false, the record is removed, or the role changes.
+
+## Automated provisioning with Firebase Admin SDK
+
+For a trusted administrator running locally, use [`firebase-admin-provisioning.md`](firebase-admin-provisioning.md) and `scripts/admin/provision-member.mjs`. The script creates the Auth account and writes `/members/{uid}` in sequence; it is not a public signup endpoint. Never deploy Admin SDK credentials to the dashboard or commit a service-account key.
 
 ## Role matrix
 

@@ -22,6 +22,8 @@ config/*.secret.*
 *.pfx
 *.secret
 *.secrets
+**/serviceAccountKey.json
+**/*firebase-adminsdk*.json
 
 # Node.js dependencies and generated reports
 node_modules/
