@@ -47,7 +47,7 @@ npx firebase-tools emulators:start --only hosting --project lungna-smart-farm
 
 ## Firebase Auth (พักการบังคับ Login ชั่วคราว)
 
-Dashboard รุ่นปัจจุบันเปิดหน้าเว็บเป็น guest viewer โดยไม่ตรวจ Firebase Auth และไม่อ่าน `/members/{uid}`. ไฟล์ Firebase Auth gate, role policy และ RTDB rules ยังเก็บไว้สำหรับเปิดระบบบัญชีกลับภายหลัง; การ push/deploy รุ่น guest ไม่สร้าง account หรือ membership และไม่ deploy Database Rules
+Dashboard รุ่นปัจจุบันเปิดหน้าเว็บเป็น guest operator โดยไม่ตรวจ Firebase Auth และไม่อ่าน `/members/{uid}`. ไฟล์ Firebase Auth gate, role policy และ RTDB rules ยังเก็บไว้สำหรับเปิดระบบบัญชีกลับภายหลัง; การ push/deploy รุ่น guest ไม่สร้าง account หรือ membership และไม่ deploy Database Rules
 
 ใน Firebase Console เปิด **Authentication → Sign-in method → Email/Password** แล้วเพิ่ม hostname ของเว็บที่ใช้ใน **Authentication → Settings → Authorized domains**:
 
@@ -101,9 +101,9 @@ unset MQTT_HEALTHCHECK MQTT_URL MQTT_USERNAME MQTT_PASSWORD EXPECTED_FIRMWARE
 
 ## ตรวจหลัง deploy
 
-1. เปิด URL ผ่าน HTTPS แล้วตรวจว่า Dashboard เริ่มที่ guest viewer โดยไม่แสดงหน้า Login และ HTML/CSS/JavaScript/รูปภาพ/manifest โหลดได้โดยไม่มี 404
-2. ยืนยันว่า viewer เปิดดูสถานะได้ แต่ relay, mode, schedule, system settings และ finance ถูกปิด; การ์ดแสดงสถานะ MQTT/ESP ตามข้อมูลที่ได้รับจริง
-3. browser ที่ไม่เคยบันทึก MQTT password อาจแสดงอุปกรณ์ offline จนกว่าจะมี credential ที่เหมาะสม; ห้ามเผยแพร่ credential ที่มีสิทธิ์ publish ให้ guest
+1. เปิด URL ผ่าน HTTPS แล้วตรวจว่า Dashboard เริ่มที่ Guest Control โดยไม่แสดงหน้า Login และ HTML/CSS/JavaScript/รูปภาพ/manifest โหลดได้โดยไม่มี 404
+2. ยืนยันว่า guest operator เปิดดูสถานะและสั่ง relay/mode/schedule ได้เมื่อ MQTT/ESP พร้อม; System settings และ Finance ยังถูกปิด และการ์ดแสดงสถานะตามข้อมูลจริง
+3. browser ที่ไม่มี MQTT password ที่ถูกต้องจะเชื่อม broker/สั่งงานไม่ได้; ห้ามฝังหรือแจก credential ที่มีสิทธิ์ publish ในเว็บไซต์สาธารณะ และต้องใช้ EMQX ACL จำกัด topic
 4. ถ้าต้องตรวจฮาร์ดแวร์ ให้รัน MQTT hardware check ตามด้านบน; การ deploy ไม่ได้ยืนยันว่า broker หรือ ESP เชื่อมต่อปกติ
 5. หากเปิด AI ให้ทดสอบ Turnstile, origin และ rate limit พร้อมกำหนด usage budget ที่ผู้ให้บริการ AI
 

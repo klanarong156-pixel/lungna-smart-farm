@@ -5,12 +5,12 @@ const startup = document.getElementById('guestStartup');
 const startupMessage = document.getElementById('guestStartupMessage');
 const retryButton = document.getElementById('guestRetry');
 
-// Guest mode is deliberately read-only. Set the policy before any application
-// component is loaded so renderers and event handlers fail closed by default.
+// Guest mode intentionally enables operator-level device controls. Set the role
+// before loading app components; policy still blocks system and finance pages.
 window.SmartFarmAccessPolicy = accessPolicy;
 document.body.dataset.authState = 'guest';
 document.body.dataset.accessMode = 'guest';
-document.body.dataset.userRole = 'viewer';
+document.body.dataset.userRole = 'operator';
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -37,7 +37,7 @@ const dashboardScripts = [
 
 async function startGuestDashboard() {
   retryButton.hidden = true;
-  startupMessage.textContent = 'กำลังเริ่มโหมดผู้ชมแบบอ่านอย่างเดียว…';
+  startupMessage.textContent = 'กำลังเริ่ม Guest Control…';
   appShell.hidden = true;
   try {
     for (const src of dashboardScripts) await loadScript(src);

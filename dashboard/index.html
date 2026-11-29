@@ -7,26 +7,26 @@
   <link rel="manifest" href="./manifest.json"><link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg"><link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/favicon-64.png"><link rel="apple-touch-icon" href="./assets/icons/pwa-icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/app.css"><link rel="stylesheet" href="./css/reference-layout.css?v=2.2.0"><link rel="stylesheet" href="./css/guest-mode.css?v=1.0.0">
-  <script type="module" src="./js/guest-mode.js?v=1.0.0"></script>
+  <script type="module" src="./js/guest-mode.js?v=1.1.0"></script>
 </head>
-<body data-auth-state="guest" data-access-mode="guest" data-user-role="viewer">
+<body data-auth-state="guest" data-access-mode="guest" data-user-role="operator">
   <main id="guestStartup" class="guest-startup" role="status" aria-live="polite">
     <img src="./assets/logo/suanlungna-icon.svg" alt="">
     <h1>กำลังเปิด Dashboard</h1>
-    <p id="guestStartupMessage">กำลังเริ่มโหมดผู้ชมแบบอ่านอย่างเดียว…</p>
+    <p id="guestStartupMessage">กำลังเริ่ม Guest Control…</p>
     <button id="guestRetry" class="button secondary" type="button" hidden>ลองโหลดอีกครั้ง</button>
   </main>
 <div id="appShell" class="app-shell" hidden>
   <header class="topbar">
     <a class="brand topbar-brand" href="#home"><img src="./assets/logo/suanlungna-icon.svg" alt="สวนลุงนะ"><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></a>
-    <div class="topbar-message"><span>โหมดผู้ชม · อ่านอย่างเดียว</span><small>ดูข้อมูลได้ · สั่งงานอุปกรณ์และแก้การตั้งค่าไม่ได้</small></div>
+    <div class="topbar-message"><span>Guest Control · ไม่ต้องล็อกอิน</span><small>ควบคุมได้เมื่อเชื่อม MQTT · System/Finance ยังจำกัด</small></div>
     <div class="header-status" aria-label="สถานะระบบ">
       <span id="connection" class="connection-pill" data-state="offline"><i></i><span>ระบบออฟไลน์</span></span>
       <span class="header-updated">อัปเดตล่าสุด <b id="headerUpdated">ยังไม่มีข้อมูล</b></span>
       <button type="button" class="profile-chip" data-route="profile" aria-label="เปิดโปรไฟล์สวน"><img src="./assets/logo/suanlungna-icon.svg" alt=""><b>สวนลุงนะ</b><span aria-hidden="true">⌄</span></button>
     </div>
   </header>
-  <div class="guest-banner" role="status"><b>โหมดผู้ชม · อ่านอย่างเดียว</b><span>ข้อมูลดูได้ แต่คำสั่งรีเลย์/โหมด/ตาราง การตั้งค่า และการเงินถูกปิดไว้</span></div>
+  <div class="guest-banner" role="status"><b>Guest Control · สาธารณะ</b><span>ผู้เข้าชมที่มี MQTT credential ซึ่ง publish ได้สามารถสั่ง relay/mode/schedule; System และ Finance ยังถูกจำกัด</span></div>
   <aside class="sidebar" aria-label="เมนูหลัก">
     <a class="brand sidebar-brand" href="#home"><img src="./assets/logo/suanlungna-icon.svg" alt="สวนลุงนะ"><span><b>สวนลุงนะ</b><small>SMART FARM MANAGEMENT SYSTEM</small></span></a>
     <nav class="sidebar-nav" aria-label="เมนูหลัก">
@@ -62,7 +62,7 @@
       <details class="v2-ai-card" id="aiAssistant"><summary><img src="./assets/v2/ai-farm-helper.jpg" alt="ภาพประกอบผู้ช่วย AI" loading="lazy"><span><b>ผู้ช่วย AI · วิเคราะห์สถานะระบบ</b><small>อ่าน snapshot ล่าสุด · ไม่สั่งงานอุปกรณ์</small></span><i aria-hidden="true">⌄</i></summary><div class="ai-assistant-content"><p>การวิเคราะห์จะส่งข้อมูลที่ระบุนี้ไปยัง AI ผ่าน backend ที่ตั้งค่าไว้: สถานะ MQTT/ESP, heartbeat, DHT11 และเวลารับข้อมูล, threshold, สถานะรีเลย์, โหมด, Emergency Stop และ firmware</p><p class="ai-privacy-note">ไม่ส่ง MQTT credentials, IP, สมุดการเงิน, ตารางให้น้ำ, พิกัด หรือ log ดิบ · คำตอบเป็นข้อมูลประกอบการตรวจสอบ ไม่ใช่คำสั่งควบคุมหรือคำวินิจฉัย</p><div id="aiTurnstile" class="ai-turnstile" aria-label="ยืนยันก่อนเรียกใช้ AI"></div><button id="aiAnalyzeButton" class="button primary ai-analyze-button" type="button" disabled>วิเคราะห์ snapshot ล่าสุด</button><p id="aiSetupStatus" class="ai-setup-status" role="status" aria-live="polite">ยังไม่เชื่อมต่อ AI backend · ต้องตั้งค่า Worker endpoint และ Turnstile ก่อน</p><section id="aiResult" class="ai-result" aria-labelledby="aiResultHeading" hidden><div class="ai-result-header"><h3 id="aiResultHeading">ผลวิเคราะห์ AI</h3><small id="aiResultTime"></small></div><p id="aiResultStatus" class="ai-result-status"></p><p id="aiResultSummary" class="ai-result-summary"></p><p id="aiResultSystem" class="ai-result-system"></p><h4>สิ่งที่สังเกต</h4><ul id="aiObservations"></ul><h4>ความเสี่ยง</h4><ul id="aiRisks"></ul><h4>แนวทางให้ผู้ใช้ตรวจสอบ</h4><ul id="aiRecommendations"></ul><h4>ข้อมูลที่ขาดหรือขัดแย้ง</h4><ul id="aiMissing"></ul><h4>สิ่งที่ยังสรุปไม่ได้</h4><ul id="aiUnsupported"></ul><small class="ai-human-review-note">ตรวจค่ากับอุปกรณ์จริงก่อนตัดสินใจ · AI ไม่ได้ส่งคำสั่งไปยัง ESP8266</small></section></div></details>
     </section>
     <section class="page page-water" id="page-water" data-page="water">
-      <div class="page-heading route-heading"><span class="route-icon water-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">IRRIGATION STATUS</p><h1>ระบบน้ำ</h1><p class="muted">โหมดผู้ชม: ตรวจสถานะอุปกรณ์และตารางจาก ESP แบบอ่านอย่างเดียว</p></div><span class="reference-badge">ข้อมูลจาก ESP8266</span></div>
+      <div class="page-heading route-heading"><span class="route-icon water-route-icon" aria-hidden="true">◉</span><div><p class="eyebrow">IRRIGATION STATUS</p><h1>ระบบน้ำ</h1><p class="muted">Guest Control: ดูสถานะและควบคุมอุปกรณ์ได้เมื่อ MQTT/ESP พร้อม</p></div><span class="reference-badge">ข้อมูลจาก ESP8266</span></div>
       <div class="water-status-strip card"><span class="status-light" data-status-for="waterDevice"></span><b>สถานะอุปกรณ์</b><strong id="waterDevice">ยังไม่มีข้อมูล</strong><span class="strip-divider"></span><span>โหมด</span><strong class="water-mode-chip" id="waterMode">ยังไม่มีข้อมูล</strong></div>
       <div class="water-workspace">
         <div class="water-control-column">
@@ -120,7 +120,7 @@
           <div class="system-check-row"><span class="system-check-icon">!</span><span>Emergency Stop</span><b id="systemEmergency">ยังไม่มีข้อมูล</b><small id="systemEmergencySource">รอสถานะจาก ESP8266</small></div>
           <div class="system-check-row"><span class="system-check-icon">⚠</span><span>Firmware error</span><b id="systemFirmwareError">ยังไม่มีข้อมูล</b><small id="systemFirmwareErrorDetail">ยังไม่มีข้อมูล</small></div>
           <p id="systemCheckResult" class="muted" role="status" aria-live="polite"></p>
-          <div class="system-version-grid"><div><span>Dashboard</span><b id="dashboardVersion">v2.2.0</b></div><div><span>Firmware baseline</span><b id="firmwareVersion">ยังไม่มีข้อมูล</b></div><div><span>Shell cache</span><b>lungna-shell-v27</b></div></div>
+          <div class="system-version-grid"><div><span>Dashboard</span><b id="dashboardVersion">v2.2.0</b></div><div><span>Firmware baseline</span><b id="firmwareVersion">ยังไม่มีข้อมูล</b></div><div><span>Shell cache</span><b>lungna-shell-v28</b></div></div>
           <div class="button-row"><button class="button secondary" id="reloadDashboard">โหลด Dashboard ใหม่</button></div>
         </div></details>
       </div>

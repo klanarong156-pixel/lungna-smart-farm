@@ -1,6 +1,6 @@
 # Firebase Auth and membership setup
 
-โปรเจกต์ Firebase `lungna-smart-farm` มี Email/Password และ RTDB membership rules ที่กำหนดไว้แล้ว แต่หน้า Dashboard ปัจจุบัน **พักหน้า Login ชั่วคราว** และเปิดเป็น guest viewer โดยไม่เรียก Firebase Auth หรืออ่าน `/members/{uid}`. ไฟล์ Auth gate, policy และ rules ยังคงอยู่ใน repository สำหรับเปิดใช้ใหม่ภายหลัง. ไม่มีการสร้าง account หรือ membership record เพิ่มจากการเปลี่ยนโหมด guest นี้
+โปรเจกต์ Firebase `lungna-smart-farm` มี Email/Password และ RTDB membership rules ที่กำหนดไว้แล้ว แต่หน้า Dashboard ปัจจุบัน **พักหน้า Login ชั่วคราว** และเปิดเป็น guest operator โดยไม่เรียก Firebase Auth หรืออ่าน `/members/{uid}`. ไฟล์ Auth gate, policy และ rules ยังคงอยู่ใน repository สำหรับเปิดใช้ใหม่ภายหลัง. ไม่มีการสร้าง account หรือ membership record เพิ่มจากการเปลี่ยนโหมด guest นี้
 
 ## เตรียมบัญชีสำหรับวันที่เปิด Login กลับ
 
@@ -30,7 +30,7 @@
 | `operator` | Yes | Yes, subject to ESP heartbeat, safety, confirmation and ACK checks | No | No |
 | `viewer` | Yes, read-only | No | No | No |
 
-ขณะ guest mode ทุกคนถูกกำหนดเป็น `viewer`; ปุ่ม/route สำหรับสั่งงาน ตั้งค่า และการเงินถูกปิดโดย UI
+ขณะ Guest Control ทุกคนถูกกำหนดเป็น `operator` โดยไม่ตรวจ Auth: สั่ง relay/mode/schedule ได้เมื่อ MQTT/ESP พร้อม; System settings และ Finance ยังถูกปิดโดย UI.
 
 ## Firebase rules and checks
 
@@ -45,4 +45,4 @@ node --test tests/auth-policy.test.cjs
 
 ## ข้อจำกัดด้านความปลอดภัย
 
-Guest mode หมายถึงไฟล์ Dashboard โหลดโดยไม่ตรวจ authentication. Role guards เป็นการจำกัด UX ฝั่ง browser เท่านั้น ผู้เข้าชมสามารถตรวจ source หรือปรับ JavaScript ที่รันในเบราว์เซอร์ได้; guard เพิ่มใน MQTT client ช่วยกันการกดพลาดแต่ไม่ใช่ authorization. EMQX ต้องบังคับ topic ACL และแยก credential แบบ read-only หากต้องเผยแพร่ telemetry ให้ผู้ชมสาธารณะ. อย่าใช้ credential ที่ publish ได้กับ public guest dashboard. GitHub Pages และ Firebase Hosting ยังคงส่ง static files ต่อสาธารณะ ส่วน finance และ MQTT password อยู่ใน localStorage/sessionStorage ของแต่ละ browser
+Guest Control เปิดหน้าเว็บต่อสาธารณะและตั้ง role ฝั่ง browser เป็น `operator`; ผู้เข้าชมที่มี MQTT password ซึ่งใช้ใน browser และมี publish permission สามารถสั่งอุปกรณ์ได้. Role guards จำกัดเฉพาะ UX และแก้ไขได้จาก DevTools จึงไม่ใช่ security boundary; EMQX ACL เป็นตัวบังคับสิทธิ์จริง. อย่าฝัง MQTT password ใน source หรือแจก credential กลางที่มีสิทธิ์ publish ให้ผู้เข้าชมทั่วไป. ผู้ใช้ที่ไม่มี credential ที่ถูกต้องจะเชื่อม broker/สั่งงานไม่ได้. System/Finance ยังถูกจำกัดใน UI แต่เป็น static client-side controls ไม่ใช่การคุ้มครองข้อมูลฝั่ง server; GitHub Pages และ Firebase Hosting เผยแพร่ static files ต่อสาธารณะ.

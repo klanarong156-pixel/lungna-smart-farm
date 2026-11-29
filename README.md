@@ -8,7 +8,7 @@ Browser GitHub Pages/PWA ↔ MQTT over WSS ↔ EMQX Cloud Serverless ↔ ESP8266
 
 ## Dashboard
 
-Dashboard ปัจจุบันเริ่มเป็น guest viewer โดยไม่แสดงหน้า Login และกำหนดทุก session เป็น `viewer`: telemetry, weather, events และ profile เปิดดูได้ แต่ relay, mode, schedule, system settings และ finance ถูกปิด. Home แสดงข้อมูลจริงจาก MQTT/ESP และ DHT11 โดยไม่สร้างค่าที่ firmware ไม่มี. Viewer จะเห็นข้อมูลสดได้เมื่อ browser มี MQTT password ที่บันทึกไว้แล้ว; ไม่มี credential แบบ public read-only ที่ฝังใน source. Auth gate และ role policy ยังคงอยู่เพื่อเปิดใช้อีกครั้งภายหลัง. ดูรายละเอียดที่ [`docs/dashboard.md`](docs/dashboard.md), [`docs/firebase-auth-setup.md`](docs/firebase-auth-setup.md) และ [`docs/ai-assistant.md`](docs/ai-assistant.md).
+Dashboard ปัจจุบันเริ่มเป็น Guest Control โดยไม่แสดงหน้า Login และกำหนดทุก session เป็น `operator`: telemetry, weather, events, profile และคำสั่ง relay/mode/schedule เปิดให้ใช้งานเมื่อ MQTT/ESP พร้อม; System settings และ finance ยังคงถูกปิด. Home แสดงข้อมูลจริงจาก MQTT/ESP และ DHT11 โดยไม่สร้างค่าที่ firmware ไม่มี. Guest จะเชื่อม broker และสั่งงานได้ต่อเมื่อ browser มี MQTT password ที่ถูกต้องและ EMQX ACL อนุญาต; ไม่มี credential ที่มี publish permission ฝังใน source. Auth gate และ role policy ยังคงอยู่เพื่อเปิดใช้อีกครั้งภายหลัง. ดูรายละเอียดที่ [`docs/dashboard.md`](docs/dashboard.md), [`docs/firebase-auth-setup.md`](docs/firebase-auth-setup.md) และ [`docs/ai-assistant.md`](docs/ai-assistant.md).
 
 MQTT endpoint ใช้ WSS `8084` ที่ path `/mqtt`; password เดิมถูกเก็บใน browser ของผู้ใช้และ guest mode ไม่มีหน้าให้ตั้ง credential ใหม่. Firmware ใช้ MQTTS `8883` และต้องตั้ง broker host กับ CA certificate จากหน้า Overview ของ EMQX deployment ก่อน build; MQTT topics และ firmware contract คงเดิม. Weather page เรียก Open-Meteo ด้วยจุดอ้างอิงระดับภูมิภาคแบบประมาณ แยกจาก DHT11.
 
@@ -29,7 +29,7 @@ EMQX Cloud Serverless: ESP8266 ใช้ MQTT over TLS port `8883`; Browser ใ�
 
 ดูคำสั่ง deploy, การตั้งค่า Firebase Hosting และการแยก public configuration ออกจาก Worker secrets ที่ [`docs/deployment.md`](docs/deployment.md). Manual Pages deployment ใช้ได้เมื่อเลือก branch `main`.
 
-PWA needs HTTPS. The current Dashboard shell cache is `lungna-shell-v27`; Service Worker activation removes only older `lungna-shell-*` caches and preserves unrelated caches on the same origin. AI Worker ต้อง deploy/ตั้งค่าแยกจาก GitHub Pages และฟีเจอร์จะยังไม่ทำงานจนกว่าจะตั้ง URL กับ public Turnstile site key; secret ใช้ Cloudflare Worker secrets เท่านั้น. HTTP OTA is disabled by default; use password-protected ArduinoOTA on the trusted LAN.
+PWA needs HTTPS. The current Dashboard shell cache is `lungna-shell-v28`; Service Worker activation removes only older `lungna-shell-*` caches and preserves unrelated caches on the same origin. AI Worker ต้อง deploy/ตั้งค่าแยกจาก GitHub Pages และฟีเจอร์จะยังไม่ทำงานจนกว่าจะตั้ง URL กับ public Turnstile site key; secret ใช้ Cloudflare Worker secrets เท่านั้น. HTTP OTA is disabled by default; use password-protected ArduinoOTA on the trusted LAN.
 
 ## Firebase, weather, data
 
