@@ -7,6 +7,7 @@
   const currentRole = () => document.body.dataset.userRole || '';
   const mayOperate = () => Boolean(accessPolicy()?.canOperate(currentRole()));
   const mayManageSettings = () => Boolean(accessPolicy()?.canManageSettings(currentRole()));
+  const mayManageMqttConnection = () => Boolean(accessPolicy()?.canManageMqttConnection(currentRole()));
   const mayViewFinance = () => Boolean(accessPolicy()?.canViewFinance(currentRole()));
   const requireRole = (allowed, message) => { if (allowed()) return true; toast(message); return false; };
   const labels = { offline: 'ออฟไลน์', connecting: 'กำลังเชื่อมต่อ', online: 'ออนไลน์', reconnecting: 'กำลังเชื่อมต่อใหม่', error: 'ผิดพลาด' };
@@ -516,8 +517,8 @@
     render(snapshot);
   });
   window.setInterval(() => renderHomeInsights(FarmState.get()), 60000);
-  $('connectBtn').addEventListener('click', () => { if(!requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่จัดการการเชื่อมต่อได้'))return; const ok=FarmMqtt.connect($('mqttPass').value,$('rememberMqtt').checked); $('mqttFeedback').textContent=ok?'กำลังเริ่มเชื่อมต่อ EMQX…':'กรอก MQTT password ให้ถูกต้อง'; if(ok)$('mqttPass').value=''; });
-  $('disconnectBtn').addEventListener('click', () => { if(requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่จัดการการเชื่อมต่อได้'))FarmMqtt.disconnect(); });
+  $('connectBtn').addEventListener('click', () => { if(!requireRole(mayManageMqttConnection,'ไม่มีสิทธิ์จัดการการเชื่อมต่อ MQTT'))return; const ok=FarmMqtt.connect($('mqttPass').value,$('rememberMqtt').checked); $('mqttFeedback').textContent=ok?'กำลังเริ่มเชื่อมต่อ EMQX…':'กรอก MQTT password ให้ถูกต้อง'; if(ok)$('mqttPass').value=''; });
+  $('disconnectBtn').addEventListener('click', () => { if(requireRole(mayManageMqttConnection,'ไม่มีสิทธิ์จัดการการเชื่อมต่อ MQTT'))FarmMqtt.disconnect(); });
   $('clearCredentials').addEventListener('click', () => { try { for(const store of [localStorage,sessionStorage]) for(const key of ['sf.mqtt.url','sf.mqtt.user','sf.mqtt.pass'])store.removeItem(key); $('brokerHost').textContent=SmartFarmConfig.mqtt.url; $('mqttUser').textContent=SmartFarmConfig.mqtt.defaultUsername; $('mqttPass').value=''; $('rememberMqtt').checked=false; $('mqttFeedback').textContent='ล้าง MQTT password ที่บันทึกในเบราว์เซอร์แล้ว'; toast('ล้าง password แล้ว'); } catch(error) { $('mqttFeedback').textContent=`ล้างข้อมูลไม่สำเร็จ: ${error.message}`; } });
   const credentials=FarmMqtt.credentials(); $('brokerHost').textContent=credentials.url; $('mqttUser').textContent=credentials.user; $('rememberMqtt').checked=credentials.remember;
   if (credentials.pass && credentials.url) {

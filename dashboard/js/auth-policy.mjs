@@ -18,10 +18,14 @@ export function canManageSettings(role) {
   return role === 'owner';
 }
 
+export function canManageMqttConnection(role) {
+  return role === 'owner' || role === 'operator';
+}
+
 export function mayAccessPage(role, requestedPage) {
   if (!ROLES.includes(role)) return false;
   const page = String(requestedPage || '').replace(/^#/, '');
-  if (['system', 'settings', 'connection-page'].includes(page) && !canManageSettings(role)) return false;
+  if (['system', 'settings', 'connection-page'].includes(page) && !canManageMqttConnection(role)) return false;
   if (['finance', 'reports'].includes(page) && !canViewFinance(role)) return false;
   if (['water'].includes(page) && role === 'viewer') return true; // read-only view; commands are separately guarded.
   return true;
