@@ -33,11 +33,15 @@
   text-align: center;
 }
 .guest-banner b { color: #39f5a5; }
-body[data-access-mode="guest"] [data-route="system"],
+body[data-access-mode="guest"] [data-route="system"]:not(.guest-connection-link),
 body[data-access-mode="guest"] [data-route="finance"],
-body[data-access-mode="guest"] [data-nav="reports"],
 body[data-access-mode="guest"] [data-records-view="finance"] { display: none !important; }
+.guest-banner .guest-connection-link { min-height: 36px; padding: 6px 13px; border: 1px solid #39f5a5; border-radius: 999px; background: #16392c; color: #e8fff3; font: inherit; font-weight: 700; cursor: pointer; }
+.guest-banner .guest-connection-link:hover { background: #1e4a37; }
 @media (max-width: 759px) {
   .topbar-message { display: none; }
   .guest-banner { justify-content: flex-start; text-align: left; font-size: 10px; }
 }
+
+body[data-access-mode="guest"] .owner-only,
+body[data-access-mode="guest"] .owner-only-control { display: none !important; }

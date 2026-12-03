@@ -55,6 +55,14 @@ assert.match(source, /PUMP_SAFETY_TIMEOUT/);
 assert.match(source, /EMERGENCY_RESET_REQUIRES_RESUME/);
 assert.match(source, /autoResumePending/);
 assert.match(source, /uint32_t currentEpoch\(\)/);
+assert.match(source, /SMARTFARM_ESTOP_V1/);
+assert.match(source, /LittleFS\.rename\("\/emergency\.lock\.tmp", "\/emergency\.lock"\)/);
+assert.match(source, /LittleFS\.exists\("\/emergency\.lock"\) \|\|[\s\S]*LittleFS\.exists\("\/emergency\.lock\.tmp"\)/);
+const resetStop = source.slice(source.indexOf('void resetEmergencyStop('), source.indexOf('\nvoid publishStatus()'));
+assert.match(resetStop, /LittleFS\.remove\("\/emergency\.lock"\)/);
+const bootSetup = source.slice(source.indexOf('\nvoid setup()'), source.indexOf('\nvoid loop()'));
+assert.ok(bootSetup.indexOf('LittleFS.exists("/emergency.lock")') < bootSetup.indexOf('applyAutoState(bootMinutes)'), 'persistent E-stop must restore before boot schedule application');
+assert.match(bootSetup, /persisted Emergency Stop restored[\s\S]*autoResumePending = true/);
 
 const mqttCallback = source.slice(
   source.indexOf('void mqttCallback('),

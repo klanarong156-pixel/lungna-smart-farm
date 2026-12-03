@@ -922,3 +922,30 @@ body{background:linear-gradient(180deg,#e9f8ed 0,#f5fbf6 36%,#f1fbf3 100%);color
 .ai-result li{overflow-wrap:anywhere}
 .ai-human-review-note{padding-top:7px;border-top:1px solid #dce9df;color:#8a5a00;font-size:10px;line-height:1.5}
 @media(max-width:420px){.ai-assistant-content{padding-inline:0}.ai-result{padding:11px}.ai-result-header{display:grid}.ai-analyze-button{min-height:52px}}
+
+
+/* Final mobile pass: consistent 44px touch targets and resilient narrow layouts. */
+@media (max-width: 759px) {
+  .guest-banner { gap: 7px 10px; padding: 9px 12px; line-height: 1.5; }
+  .guest-banner .guest-connection-link { min-height: 44px; padding: 8px 14px; }
+  .bottom-nav button { min-height: 54px; }
+  .bottom-nav button small { font-size: 9px; }
+  .system-step-body > .button-row .button { min-height: 44px; }
+  .mqtt-config-grid input { min-height: 44px; font-size: 16px; }
+  .system-advanced > summary { min-height: 44px; display: flex; align-items: center; }
+  .system-check-inline { min-height: 44px; }
+  .weather-refresh { width: 44px; height: 44px; }
+  .weather-metric-tabs button { width: 44px; height: 44px; }
+  .filter-pills button { min-height: 44px; }
+  .records-tab { min-height: 44px; }
+  .home-alert-action, .home-insight-link { min-height: 44px; }
+}
+@media (max-width: 360px) {
+  .guest-banner { justify-content: flex-start; }
+  .guest-banner .guest-connection-link { flex: 1 0 100%; }
+  .weather-hourly-heading { align-items: flex-start; }
+  .weather-metric-tabs { flex: none; }
+  .records-tabs { gap: 3px; }
+  .records-tab { padding-inline: 7px; font-size: 10px; }
+  .bottom-nav button small { font-size: 8px; }
+}

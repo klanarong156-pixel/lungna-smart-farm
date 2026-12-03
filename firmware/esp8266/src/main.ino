@@ -1426,6 +1426,21 @@ void publishEmergencyStatus() {
 }
 void engageEmergencyStop(const char *source) {
   emergencyLock = true;
+  if (fsReady) {
+    File latch = LittleFS.open("/emergency.lock.tmp", "w");
+    if (latch) {
+      latch.print("SMARTFARM_ESTOP_V1");
+      latch.flush();
+      latch.close();
+      LittleFS.remove("/emergency.lock");
+      if (!LittleFS.rename("/emergency.lock.tmp", "/emergency.lock"))
+        publishSystemError("ESTOP_PERSIST_FAILED", "Emergency stop could not be persisted");
+    } else {
+      publishSystemError("ESTOP_PERSIST_FAILED", "Emergency stop could not be persisted");
+    }
+  } else {
+    Serial.println(F("CRITICAL: LittleFS unavailable; Emergency Stop is not persistent"));
+  }
   emergencyTimestamp = currentEpoch();
   strlcpy(emergencySource, source && source[0] ? source : "unknown", sizeof(emergencySource));
   for (uint8_t i = 0; i < RELAY_COUNT; i++) {
@@ -1437,6 +1452,10 @@ void engageEmergencyStop(const char *source) {
 }
 void resetEmergencyStop(const char *source) {
   emergencyLock = false;
+  if (fsReady) {
+    LittleFS.remove("/emergency.lock");
+    LittleFS.remove("/emergency.lock.tmp");
+  }
   emergencyTimestamp = currentEpoch();
   strlcpy(emergencySource, source && source[0] ? source : "reset", sizeof(emergencySource));
   Serial.printf("EMERGENCY STOP: reset source=%s\n", emergencySource);
@@ -1622,6 +1641,22 @@ void mqttCallback(char *topic, byte *payload, unsigned int len) {
   for (unsigned int i = 0; i < len; i++)
     msg += (char)payload[i];
   msg.trim();
+
+  const bool commandTopic =
+      t == MQTT_BASE "/mode/set" || t == MQTT_BASE "/emergency/set" ||
+      t == MQTT_BASE "/config/telegram/set" ||
+      t == MQTT_BASE "/config/telegram/test" ||
+      t == MQTT_BASE "/reminder/set" || t == MQTT_BASE "/ai/alert/set" ||
+      (t.startsWith(String(MQTT_BASE) + "/relay/") && t.endsWith("/set")) ||
+      (t.startsWith(String(MQTT_BASE) + "/schedule/") && t.endsWith("/set"));
+  if (commandTopic && (mqtt.wasRetainedMessage() || mqtt.wasDuplicateMessage())) {
+    Serial.printf("MQTT command rejected: %s packet topic=%s\n",
+                  mqtt.wasRetainedMessage() ? "retained" : "duplicate",
+                  t.c_str());
+    publishSystemError("STALE_MQTT_COMMAND",
+                       "Retained or duplicate MQTT command was rejected");
+    return;
+  }
 
   // Diagnostic: show every inbound control packet without blocking MQTT.
   // Limit payload logging to keep Serial output bounded on ESP8266.
@@ -2388,6 +2423,26 @@ void setup() {
     digitalWrite(relayPins[i], RELAY_OFF);
   }
   initFS();
+  if (fsReady && (LittleFS.exists("/emergency.lock") ||
+                  LittleFS.exists("/emergency.lock.tmp"))) {
+    const char *latchPath = LittleFS.exists("/emergency.lock")
+                                ? "/emergency.lock"
+                                : "/emergency.lock.tmp";
+    File latch = LittleFS.open(latchPath, "r");
+    String marker = latch ? latch.readString() : String();
+    if (latch) latch.close();
+    if (marker == "SMARTFARM_ESTOP_V1") {
+      emergencyLock = true;
+      autoMode = false;
+      autoResumePending = true;
+      Serial.println(F("CRITICAL: persisted Emergency Stop restored; relays remain OFF until explicit reset"));
+    } else {
+      Serial.println(F("CRITICAL: invalid Emergency Stop latch; refusing automatic schedule at boot"));
+      emergencyLock = true;
+      autoMode = false;
+      autoResumePending = true;
+    }
+  }
   loadConfig();
   loadReminders();
   initRTC();

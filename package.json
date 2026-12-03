@@ -2,6 +2,7 @@
   "name": "lungna-smart-farm-checks",
   "private": true,
   "scripts": {
+    "test": "./scripts/pre-deploy-check.sh",
     "predeploy": "./scripts/pre-deploy-check.sh",
     "mqtt-health": "MQTT_HEALTHCHECK=1 node scripts/mqtt-health-check.cjs"
   },

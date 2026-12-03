@@ -1,3 +1,16 @@
+## Unreleased — repository hardening and farm branding — 2026-12-02
+
+- Persisted Emergency Stop state in LittleFS and restore it before schedule evaluation; interrupted/invalid latch data fails closed. Hardware power-cycle and relay-load verification are still required.
+- Vendored the pinned PubSubClient 2.8.0 source with a small RETAIN/DUP metadata patch; firmware rejects retained and duplicate command packets without changing MQTT topics or payloads. Time-based command expiry remains a coordinated protocol upgrade.
+- Dashboard now disconnects the active MQTT client before clearing stored credentials.
+- Added a visible guest-mode MQTT setup button and static Firebase rules contract regression test.
+- Improved mobile touch targets for MQTT credentials/actions, system controls, weather metric tabs, refresh, and event filters; made the guest setup CTA and narrow-screen layout more resilient.
+- Checked all seven dashboard routes at 320, 375, 390, and 430 px in Chromium with no page-level horizontal overflow; bumped reference stylesheet to v2.4.0 and PWA shell cache to v31.
+- Finance CSV escapes formula-leading text and uses local calendar dates for defaults.
+- Added `npm test` as an alias for the standard pre-deploy checks.
+- Added the user-provided farm logo to the Dashboard and PWA icons; bumped the service-worker shell cache to v29.
+- `npm test` and the PlatformIO compile-only firmware build pass locally (ESP8266 RAM 52.0%, Flash 57.2%). No release binary was regenerated, no live broker/ACL or Firebase emulator test was performed, hardware power-cycle/relay validation remains pending, and nothing was deployed or pushed.
+
 ## V7.2.1 — physical AP setup button and current release preparation — 2026-11-23
 
 - Firmware source version is `V7.2.1-PHYSICAL-AP-BUTTON` and includes the physical AP setup button while retaining relay, MQTT, schedule, emergency and OTA safety behavior.
@@ -137,3 +150,9 @@
 - Expanded Open-Meteo presentation to current humidity/wind/rain chance and three-day forecast; weather remains separate from DHT11.
 - Preserved the existing local-only finance ledger within the Data page; did not change firmware or MQTT topics/payloads.
 - Bumped PWA cache to `lungna-shell-v3` so users receive the updated app shell. Hardware/MQTT integration is not claimed as tested by this UI update.
+
+## Dashboard usability pass
+
+- Direct mobile/desktop navigation now includes Water; removed inaccessible Reports navigation, duplicate shortcuts, the empty crop-information card and the AI panel that required unconfigured backend/Turnstile.
+- Guest MQTT connection is the prominent starting action; credential persistence is explained accurately, owner-only controls are not shown in Guest Control, and access wording reflects current operator permissions.
+- Updated the Service Worker shell cache to v30 and removed unused AI/crop assets from the active offline shell.
