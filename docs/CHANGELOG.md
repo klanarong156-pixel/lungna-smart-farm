@@ -1,5 +1,6 @@
 ## Unreleased — repository hardening and farm branding — 2026-12-02
 
+- Dashboard แสดงอุณหภูมิจากเซ็นเซอร์เป็นทศนิยม 2 ตำแหน่งในค่าปัจจุบัน กราฟ และแจ้งเตือน พร้อมเพิ่ม app cache version และ PWA shell เป็น v32.
 - Persisted Emergency Stop state in LittleFS and restore it before schedule evaluation; interrupted/invalid latch data fails closed. Hardware power-cycle and relay-load verification are still required.
 - Vendored the pinned PubSubClient 2.8.0 source with a small RETAIN/DUP metadata patch; firmware rejects retained and duplicate command packets without changing MQTT topics or payloads. Time-based command expiry remains a coordinated protocol upgrade.
 - Dashboard now disconnects the active MQTT client before clearing stored credentials.

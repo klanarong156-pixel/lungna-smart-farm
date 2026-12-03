@@ -36,18 +36,23 @@
     if (!sensorUpdatedAt || Date.now() - sensorUpdatedAt > SENSOR_ALERT_MAX_AGE_MS) return [];
     return sensorAlertConfig.evaluate(state, sensorAlertThresholds);
   }
+  function formatTemperature(value) { return Number.isFinite(value) ? value.toFixed(2) : 'ยังไม่มีข้อมูล'; }
   function recordSensorAlertTransitions(state) {
     const alerts = sensorAlertConfig.evaluate(state, sensorAlertThresholds);
     const next = new Set(alerts.map(alert => alert.key));
     for (const alert of alerts) {
-      if (!activeSensorAlerts.has(alert.key)) addEvent('system', `${alert.label} เกินเกณฑ์แจ้งเตือน`, `${alert.value.toFixed(1)} ${alert.unit} · เกณฑ์ >${alert.threshold} ${alert.unit}`, 'warning');
+      if (!activeSensorAlerts.has(alert.key)) {
+        const value = alert.key === 'temperature' ? formatTemperature(alert.value) : alert.value.toFixed(1);
+        addEvent('system', `${alert.label} เกินเกณฑ์แจ้งเตือน`, `${value} ${alert.unit} · เกณฑ์ >${alert.threshold} ${alert.unit}`, 'warning');
+      }
     }
     for (const key of activeSensorAlerts) {
       if (next.has(key)) continue;
       if (!Number.isFinite(state[key])) { next.add(key); continue; }
       const label = key === 'temperature' ? 'อุณหภูมิ' : 'ความชื้น';
       const unit = key === 'temperature' ? '°C' : '% RH';
-      addEvent('system', `${label} กลับเข้าเกณฑ์`, `ค่าล่าสุด ${state[key].toFixed(1)} ${unit}`, 'ok');
+      const value = key === 'temperature' ? formatTemperature(state[key]) : state[key].toFixed(1);
+      addEvent('system', `${label} กลับเข้าเกณฑ์`, `ค่าล่าสุด ${value} ${unit}`, 'ok');
     }
     activeSensorAlerts.clear();
     next.forEach(key => activeSensorAlerts.add(key));
@@ -393,7 +398,7 @@
     else if (s.connection === 'reconnecting') { level = 'warning'; title = 'กำลังเชื่อมต่อระบบฟาร์มใหม่'; detailText = s.connectionReason || 'กำลังรอการเชื่อมต่อกลับมา'; }
     else if (s.espOnline === false && (s.heartbeatAt > 0 || s.connection === 'online')) { level = 'danger'; title = 'ESP8266 ออฟไลน์'; detailText = 'ไม่ได้รับ heartbeat ล่าสุด · ตรวจสอบไฟและ Wi-Fi ของตัวควบคุม'; }
     else if (s.connection === 'connecting') { level = 'warning'; title = 'กำลังเชื่อมต่อ MQTT'; detailText = 'รอการยืนยันสถานะจาก ESP8266'; }
-    else if (sensorAlerts.length) { level = 'warning'; title = 'ค่าเซนเซอร์เกินเกณฑ์แจ้งเตือน'; detailText = sensorAlerts.map(alert => `${alert.label} ${alert.value.toFixed(1)} ${alert.unit} · เกณฑ์ >${alert.threshold} ${alert.unit}`).join(' · '); }
+    else if (sensorAlerts.length) { level = 'warning'; title = 'ค่าเซนเซอร์เกินเกณฑ์แจ้งเตือน'; detailText = sensorAlerts.map(alert => `${alert.label} ${alert.key === 'temperature' ? formatTemperature(alert.value) : alert.value.toFixed(1)} ${alert.unit} · เกณฑ์ >${alert.threshold} ${alert.unit}`).join(' · '); }
     card.dataset.level = level || 'clear'; card.hidden = !level;
     $('homeAlertTitle').textContent = title; $('homeAlertDetail').textContent = detailText;
   }
@@ -431,15 +436,15 @@
   function renderTrend() {
     const root = $('homeTrendChart'), samples = sensorHistory.filter(p => Date.now() - p.at < HISTORY_WINDOW_MS);
     if (samples.length < 2) { root.innerHTML = '<p class="empty-state">รอข้อมูลเซนเซอร์อย่างน้อย 2 จุด</p>'; return; }
-    const row = (key, label, unit, color) => {
+    const row = (key, label, unit, color, precision = 1) => {
       const threshold = sensorAlertThresholds[key], values = samples.map(p => p[key]), min = Math.min(...values, threshold), max = Math.max(...values, threshold), span = max - min || 1;
       const firstAt = samples[0].at, elapsed = Math.max(1, samples[samples.length - 1].at - firstAt);
       const points = values.map((value,i) => `${((samples[i].at - firstAt) * 300 / elapsed).toFixed(1)},${(44 - ((value - min) / span) * 36).toFixed(1)}`).join(' ');
       const thresholdY = (44 - ((threshold - min) / span) * 36).toFixed(1);
       const firstTime = new Date(samples[0].at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), lastTime = new Date(samples[samples.length - 1].at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-      return `<div class="trend-row"><div class="trend-row-heading"><span>${label}</span><b>${values[values.length - 1].toFixed(1)}${unit}</b></div><svg viewBox="0 0 300 52" role="img" aria-label="แนวโน้ม${label} ${samples.length} จุด จาก ${firstTime} ถึง ${lastTime} · เส้นประคือเกณฑ์แจ้งเตือน ${threshold}${unit}"><line x1="0" y1="46" x2="300" y2="46"/><line class="trend-threshold" x1="0" y1="${thresholdY}" x2="300" y2="${thresholdY}"/><polyline points="${points}" stroke="${color}"/></svg><small>${firstTime}<span>${lastTime}</span></small></div>`;
+      return `<div class="trend-row"><div class="trend-row-heading"><span>${label}</span><b>${values[values.length - 1].toFixed(precision)}${unit}</b></div><svg viewBox="0 0 300 52" role="img" aria-label="แนวโน้ม${label} ${samples.length} จุด จาก ${firstTime} ถึง ${lastTime} · เส้นประคือเกณฑ์แจ้งเตือน ${threshold}${unit}"><line x1="0" y1="46" x2="300" y2="46"/><line class="trend-threshold" x1="0" y1="${thresholdY}" x2="300" y2="${thresholdY}"/><polyline points="${points}" stroke="${color}"/></svg><small>${firstTime}<span>${lastTime}</span></small></div>`;
     };
-    root.innerHTML = row('temperature','อุณหภูมิ',' °C','#E67624') + row('humidity','ความชื้น',' %','#078AAD');
+    root.innerHTML = row('temperature','อุณหภูมิ',' °C','#E67624',2) + row('humidity','ความชื้น',' %','#078AAD');
   }
   function renderTodaySummary() {
     const today = new Date();
@@ -467,7 +472,7 @@
     const waterDot = document.querySelector('[data-status-for="waterDevice"]'); if (waterDot) waterDot.dataset.state = s.espOnline === true ? 'online' : s.espOnline === false ? 'offline' : 'unknown';
     document.querySelectorAll('[data-mode]').forEach(b => { b.disabled = !mayOperate() || s.connection !== 'online' || s.espOnline !== true || Boolean(modePending); b.classList.toggle('primary', s.mode === b.dataset.mode); });
     $('waterDevice').textContent = espStatus; $('systemEsp').textContent = espStatus;
-    const temp = detail(s.temperature, ' °C'), humid = detail(s.humidity, ' %'); $('temperature').textContent = temp; $('humidity').textContent = humid; renderHomeEquipment(s);
+    const temp = Number.isFinite(s.temperature) ? `${formatTemperature(s.temperature)} °C` : 'ยังไม่มีข้อมูล', humid = detail(s.humidity, ' %'); $('temperature').textContent = temp; $('humidity').textContent = humid; renderHomeEquipment(s);
     const heartbeatLabel = s.heartbeatAt ? new Date(s.heartbeatAt).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'รอข้อมูล';
     if ($('heroHeartbeat')) $('heroHeartbeat').textContent = `ESP · ${espStatus}${s.heartbeatAt ? ` · ${Math.max(0,Math.floor((Date.now()-s.heartbeatAt)/1000))} วินาที` : ''}`;
     if ($('heroUpdated')) $('heroUpdated').textContent = heartbeatLabel === 'รอข้อมูล' ? 'ยังไม่มีข้อมูล' : `อัปเดต ${heartbeatLabel}`;
@@ -511,7 +516,7 @@
       lastConnection = status;
     } else if (event === 'device:update' && snapshot.heartbeatAt > lastHeartbeatSeen) { lastHeartbeatSeen=snapshot.heartbeatAt; addEvent('esp','ESP Heartbeat',`${snapshot.device?.firmware||'Firmware ไม่รายงาน'}${Number.isFinite(snapshot.device?.rssi)?` · RSSI ${snapshot.device.rssi} dBm`:''}`,'ok',snapshot.heartbeatAt); }
     else if (event === 'esp:offline') addEvent('esp','ESP Offline',snapshot.connectionReason,'error');
-    else if (event === 'sensor:update') { sensorUpdatedAt=Date.now(); recordSensorHistory(snapshot); recordSensorAlertTransitions(snapshot); if(snapshot.temperature!==null)addEvent('temperature','DHT11 Temperature',`${snapshot.temperature} °C`,'ok'); if(snapshot.humidity!==null)addEvent('humidity','DHT11 Humidity',`${snapshot.humidity} %`,'ok'); }
+    else if (event === 'sensor:update') { sensorUpdatedAt=Date.now(); recordSensorHistory(snapshot); recordSensorAlertTransitions(snapshot); if(Number.isFinite(snapshot.temperature))addEvent('temperature','DHT11 Temperature',`${formatTemperature(snapshot.temperature)} °C`,'ok'); if(snapshot.humidity!==null)addEvent('humidity','DHT11 Humidity',`${snapshot.humidity} %`,'ok'); }
     else if (event === 'emergency:update') addEvent('error', snapshot.emergency?.active ? 'Emergency Stop Active' : 'Emergency Stop Reset', snapshot.emergency?.source || 'ESP8266', snapshot.emergency?.active ? 'error' : 'ok');
     else if (event.startsWith('relay:')) { const id=event.slice(6),relay=SmartFarmConfig.relays.find(r=>r.id===id); addEvent('relay','Relay Status',`${relay?.label||id}: ${snapshot.relays[id]?'ON':'OFF'}`,'ok'); }
     else if (event === 'error') { const err=snapshot.errors[0]; if(err)addEvent('error',`Error · ${err.kind}`,err.message,'error',err.at); }
