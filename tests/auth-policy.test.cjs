@@ -40,7 +40,7 @@ const fs = require('node:fs');
   assert.equal(firebaseProject, 'lungna-smart-farm', 'Firebase CLI target must remain the existing project');
   assert.match(html, /data-auth-state="guest" data-access-mode="guest" data-user-role="operator"/);
   assert.doesNotMatch(html, /id="authGate"|id="authForm"|auth-gate\.js/);
-  assert.match(html, /guest-mode\.js\?v=1\.2\.1/);
+  assert.match(html, /guest-mode\.js\?v=1\.2\.2/);
   assert.match(guestMode, /window\.SmartFarmAccessPolicy = accessPolicy/);
   assert.match(guestMode, /dataset\.userRole = 'operator'/);
   assert.equal(canOperate('operator'), true, 'guest operator may use relay/mode/schedule controls');

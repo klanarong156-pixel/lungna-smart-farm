@@ -390,17 +390,78 @@
     });
   }
   function renderHomeAlert(s) {
-    const card = $('homeAlert'); let level = '', title = '', detailText = '';
-    const sensorAlerts = currentSensorAlerts(s);
+    const card = $('homeAlert'), action = $('homeAlertAction'); let level = '', title = '', detailText = '', route = 'system', actionText = 'ตรวจระบบ';
+    const sensorAlerts = currentSensorAlerts(s), health = deriveDashboardHealth(s);
     if (s.emergency?.active) { level = 'danger'; title = 'Emergency Stop ทำงานอยู่'; detailText = `Firmware ล็อกรีเลย์ทั้งหมด${s.emergency.source ? ` · แหล่งที่มา: ${s.emergency.source}` : ''}`; }
     else if (s.systemError) { level = 'danger'; title = `Firmware แจ้งเตือน: ${s.systemError.code}`; detailText = s.systemError.message; }
     else if (s.connection === 'error') { level = 'danger'; title = 'การเชื่อมต่อ MQTT มีปัญหา'; detailText = s.connectionReason || 'ตรวจสอบการเชื่อมต่อในหน้าระบบ'; }
     else if (s.connection === 'reconnecting') { level = 'warning'; title = 'กำลังเชื่อมต่อระบบฟาร์มใหม่'; detailText = s.connectionReason || 'กำลังรอการเชื่อมต่อกลับมา'; }
     else if (s.espOnline === false && (s.heartbeatAt > 0 || s.connection === 'online')) { level = 'danger'; title = 'ESP8266 ออฟไลน์'; detailText = 'ไม่ได้รับ heartbeat ล่าสุด · ตรวจสอบไฟและ Wi-Fi ของตัวควบคุม'; }
     else if (s.connection === 'connecting') { level = 'warning'; title = 'กำลังเชื่อมต่อ MQTT'; detailText = 'รอการยืนยันสถานะจาก ESP8266'; }
+    else if (s.espOnline === true && health.rtc.alert) { const alert = health.rtc.alert; level = alert.level; title = alert.title; detailText = alert.detail; route = 'devices'; actionText = 'ดูสถานะ RTC'; }
     else if (sensorAlerts.length) { level = 'warning'; title = 'ค่าเซนเซอร์เกินเกณฑ์แจ้งเตือน'; detailText = sensorAlerts.map(alert => `${alert.label} ${alert.key === 'temperature' ? formatTemperature(alert.value) : alert.value.toFixed(1)} ${alert.unit} · เกณฑ์ >${alert.threshold} ${alert.unit}`).join(' · '); }
     card.dataset.level = level || 'clear'; card.hidden = !level;
     $('homeAlertTitle').textContent = title; $('homeAlertDetail').textContent = detailText;
+    if (action) { action.dataset.route = route; action.textContent = actionText; }
+  }
+  function deriveDashboardHealth(s) {
+    const d = s.device || {}, freshHeartbeat = s.espOnline === true;
+    const source = typeof d.clockSource === 'string' ? d.clockSource.trim().toLowerCase() : '';
+    const sourceLabel = source === 'rtc' || source === 'ds3231' ? 'DS3231' : source === 'ntp' ? 'NTP (สำรอง)' : source === 'none' ? 'ไม่มีแหล่งเวลา' : (d.clockSource ? String(d.clockSource) : 'ยังไม่มีข้อมูล');
+    const clockValid = typeof d.clockValid === 'boolean' ? d.clockValid : null;
+    const rtcKnown = typeof d.rtc === 'boolean';
+    const rtcCoreState = !rtcKnown ? 'unknown' : clockValid === false ? 'danger' : d.rtc ? 'online' : 'warning';
+    const rtcStatus = !rtcKnown ? 'ยังไม่มีข้อมูล' : d.rtc ? 'พร้อม' : 'ไม่พร้อม';
+    const ntpStatus = d.ntp === true ? 'พร้อม' : d.ntp === false ? 'ไม่พร้อม' : source === 'ntp' ? 'ใช้งานเป็นแหล่งเวลา' : 'ยังไม่มีข้อมูล';
+    const clockValidStatus = clockValid === true ? 'ผ่าน' : clockValid === false ? 'ไม่ผ่าน' : 'ยังไม่มีข้อมูล';
+    let rtcAlert = null;
+    if (clockValid === false) rtcAlert = { level: 'danger', title: d.rtc === false ? 'DS3231 ไม่พร้อมและเวลาไม่ผ่าน validation' : 'เวลาอุปกรณ์ไม่ผ่าน validation', detail: 'ESP รายงาน clockValid=false · อย่าพึ่งพาเวลาหรือตารางอัตโนมัติจนกว่าจะยืนยันแหล่งเวลาได้' };
+    else if (d.rtc === false && source === 'ntp' && clockValid === true) rtcAlert = { level: 'warning', title: 'DS3231 ไม่พร้อม · ใช้ NTP สำรอง', detail: 'ESP รายงาน clockSource=NTP และ clockValid=true · เวลาที่แสดงอ้างอิง NTP; ตรวจ DS3231/แบตเตอรี่/สาย I²C เมื่อสะดวก' };
+    else if (d.rtc === false) rtcAlert = { level: 'warning', title: 'DS3231 รายงานว่าไม่พร้อม', detail: `ESP รายงาน rtc=false${sourceLabel !== 'ยังไม่มีข้อมูล' ? ` · แหล่งเวลาที่รายงาน: ${sourceLabel}` : ''} · สถานะนี้ไม่ใช่หลักฐานว่า Wi-Fi ออฟไลน์` };
+    const rtcMeta = !freshHeartbeat ? 'ไม่มี heartbeat สด · สถานะด้านล่างอาจเป็นข้อมูลล่าสุดที่ค้างอยู่' : source === 'ntp' ? `ใช้ NTP สำรอง · เวลา ${clockValid === true ? 'ผ่าน validation' : clockValid === false ? 'ไม่ผ่าน validation' : 'ยังไม่ยืนยัน'}` : sourceLabel !== 'ยังไม่มีข้อมูล' ? `แหล่งเวลา: ${sourceLabel}` : 'รอสถานะเวลาใน heartbeat';
+    const rtc = { state: freshHeartbeat ? rtcCoreState : 'unknown', status: !freshHeartbeat && rtcKnown ? `ข้อมูลเก่า · ${rtcStatus}` : rtcStatus, source: sourceLabel, ntp: ntpStatus, clockValid: clockValidStatus, meta: rtcMeta, alert: freshHeartbeat ? rtcAlert : null };
+
+    const hasSensorData = Number.isFinite(s.temperature) || Number.isFinite(s.humidity);
+    const sensorAge = sensorUpdatedAt ? Date.now() - sensorUpdatedAt : Infinity;
+    const dhtState = !hasSensorData ? 'unknown' : sensorAge > SENSOR_ALERT_MAX_AGE_MS ? 'warning' : 'online';
+    const dht = { state: dhtState, status: !hasSensorData ? 'รอข้อมูล' : dhtState === 'warning' ? 'ข้อมูลเก่า' : 'กำลังส่งข้อมูล', meta: !hasSensorData ? 'ยังไม่มีค่าที่ได้รับ' : sensorUpdatedAt ? `ได้รับล่าสุด ${new Date(sensorUpdatedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}` : 'ได้รับค่าจาก DHT11' };
+
+    const rawIp = typeof d.ip === 'string' ? d.ip.trim() : '';
+    let network;
+    if (!freshHeartbeat) network = { state: 'unknown', value: rawIp && rawIp !== '0.0.0.0' ? `${rawIp} · ข้อมูลเก่า` : 'รอ heartbeat', detail: 'ไม่มี heartbeat สด · ยังสรุปสถานะ Wi-Fi ปัจจุบันไม่ได้' };
+    else if (d.wifi === false) network = { state: 'offline', value: 'Wi-Fi ออฟไลน์', detail: 'สถานะ Wi-Fi จาก telemetry' };
+    else if (rawIp && rawIp !== '0.0.0.0') network = { state: 'online', value: rawIp, detail: 'IP ได้รับจาก heartbeat MQTT' };
+    else if (rawIp === '0.0.0.0') network = { state: 'warning', value: 'รอ DHCP', detail: 'อุปกรณ์ยังไม่มี IP ที่ใช้งานได้' };
+    else network = { state: 'unknown', value: 'IP ไม่ได้รายงาน', detail: 'ไม่พบค่า IP ใน heartbeat · ไม่ได้แปลว่า Wi-Fi ออฟไลน์' };
+    const ip = { value: !freshHeartbeat && !rawIp ? 'ยังไม่มีข้อมูล' : rawIp || (d.wifi === false ? '—' : 'ยังไม่มีข้อมูล'), detail: !freshHeartbeat ? 'รอ heartbeat สด · ไม่สรุปสถานะ Wi-Fi' : d.wifi === false ? 'ESP รายงานว่า Wi-Fi ออฟไลน์' : rawIp && rawIp !== '0.0.0.0' ? 'ได้รับจาก heartbeat MQTT' : rawIp === '0.0.0.0' ? 'รอรับ IP จาก DHCP' : 'ไม่พบฟิลด์ IP ใน heartbeat MQTT', state: network.state };
+
+    const connectionLabels = { offline: 'ยังไม่เชื่อมต่อ', connecting: 'กำลังเชื่อมต่อ', online: 'เชื่อมต่อแล้ว', reconnecting: 'กำลังเชื่อมต่อใหม่', error: 'เชื่อมต่อขัดข้อง' };
+    const mqttState = s.connection === 'online' ? 'online' : s.connection === 'error' ? 'danger' : s.connection === 'connecting' || s.connection === 'reconnecting' ? 'warning' : 'unknown';
+    const mqtt = { state: mqttState, status: connectionLabels[s.connection] || 'ยังไม่มีข้อมูล', meta: s.connectionReason || (s.connection === 'online' ? 'Broker เชื่อมต่อแล้ว' : 'สถานะการเชื่อมต่อ MQTT') };
+    const espState = s.espOnline === true ? 'online' : s.espOnline === false ? 'offline' : 'unknown';
+    const espMeta = [d.firmware ? `FW ${d.firmware}` : null, Number.isFinite(d.rssi) ? `RSSI ${d.rssi} dBm` : null].filter(Boolean).join(' · ') || (freshHeartbeat ? 'ESP8266 · heartbeat สด' : 'รอ heartbeat');
+    return { d, freshHeartbeat, mqtt, esp: { state: espState, status: espState === 'online' ? 'ออนไลน์' : espState === 'offline' ? 'ออฟไลน์' : 'ยังไม่มีข้อมูล', meta: espMeta }, dht, rtc, network, ip };
+  }
+  function renderDashboardHealth(s) {
+    const health = deriveDashboardHealth(s);
+    const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
+    const setState = (id, state) => { const el = $(id); if (el) el.dataset.state = state; };
+    [['healthMqtt', health.mqtt], ['healthEsp', health.esp], ['healthDht', health.dht], ['healthRtc', health.rtc], ['healthNetwork', health.network]].forEach(([id, item]) => setState(id, item.state));
+    setText('homeMqttStatus', health.mqtt.status); setText('homeMqttMeta', health.mqtt.meta);
+    setText('homeEsp', health.esp.status); setText('homeEspMeta', health.esp.meta); setState('homeEsp', health.esp.state);
+    setText('homeDhtStatus', health.dht.status); setText('homeDhtMeta', health.dht.meta);
+    setText('homeRtcStatus', health.rtc.status); setText('homeRtcMeta', health.rtc.meta);
+    setText('homeNetworkStatus', health.network.value); setText('homeNetworkMeta', health.network.detail);
+    setText('deviceEspStatus', health.esp.status); setState('deviceEspStatus', health.esp.state);
+    setText('deviceIp', health.ip.value); setText('deviceIpStatus', health.ip.detail);
+    const ipMetric = $('deviceIpMetric'); if (ipMetric) { if (health.ip.state === 'offline') ipMetric.dataset.emphasis = 'danger'; else if (health.ip.state === 'warning') ipMetric.dataset.emphasis = 'warning'; else delete ipMetric.dataset.emphasis; }
+    setText('connectionDeviceIp', `IP ${health.ip.value} · ${health.ip.detail}`);
+    setText('sensorStatus', health.dht.status); setState('sensorStatus', health.dht.state);
+    setText('rtcState', health.rtc.status); setText('clockSourceState', health.rtc.source); setText('ntpState', health.rtc.ntp); setText('clockValidState', health.rtc.clockValid);
+    setText('espClock', txt(health.d.time)); setText('espDate', txt(health.d.date));
+    setText('rtcStatusBadge', health.rtc.status); setState('rtcStatusBadge', health.rtc.state); setState('rtcDeviceCard', health.rtc.state);
+    const note = $('rtcFaultNote');
+    if (note) { note.hidden = !health.rtc.alert; if (health.rtc.alert) { note.dataset.level = health.rtc.alert.level; setText('rtcNoticeTitle', health.rtc.alert.title); setText('rtcNoticeDetail', health.rtc.alert.detail); } }
   }
   function formatRuntime(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0) return 'ยังไม่มีข้อมูล';
@@ -511,9 +572,9 @@
     const d = s.device || {}, firmware = txt(d.firmware), uptime = Number.isFinite(d.uptimeSec) ? `${Math.floor(d.uptimeSec/3600)} ชม. ${Math.floor((d.uptimeSec%3600)/60)} นาที` : null;
     $('firmwareVersion').textContent = firmware; $('footerFirmware').textContent = firmware; $('deviceFirmware').textContent = firmware; $('connectionFirmware').textContent = firmware; $('deviceId').textContent = txt(d.device_id);
     if ($('profileFirmware')) $('profileFirmware').textContent = firmware;
-    $('homeEsp').textContent = s.espOnline === true ? 'ปกติ' : s.espOnline === false ? 'ออฟไลน์' : 'ยังไม่มีข้อมูล'; $('homeEsp').dataset.state = s.espOnline === true ? 'online' : s.espOnline === false ? 'offline' : 'unknown'; $('homeEspMeta').textContent = [d.firmware?`FW ${d.firmware}`:null,Number.isFinite(d.rssi)?`RSSI ${d.rssi} dBm`:null].filter(Boolean).join(' · ') || 'ESP8266 · รอข้อมูล';
-    $('deviceEspStatus').textContent = espStatus; $('deviceEspStatus').classList.toggle('online',s.espOnline === true); $('deviceUptime').textContent = txt(uptime); $('deviceRssi').textContent = detail(Number.isFinite(d.rssi)?d.rssi:null,' dBm'); $('deviceHeap').textContent = detail(Number.isFinite(d.heap)?d.heap:null,' bytes'); $('deviceReset').textContent = txt(d.resetReason);
-    $('deviceIp').textContent = txt(d.ip); $('connectionDeviceIp').textContent = `IP ${txt(d.ip)}`; $('connectionRssi').textContent = detail(Number.isFinite(d.rssi)?d.rssi:null,' dBm'); $('rtcState').textContent = typeof d.rtc === 'boolean' ? (d.rtc?'พร้อม':'ไม่พร้อม') : 'ยังไม่มีข้อมูล'; $('espClock').textContent = txt(d.time); $('espDate').textContent = txt(d.date); $('sensorStatus').textContent = s.temperature !== null || s.humidity !== null ? 'ได้รับข้อมูล' : 'รอ DHT11'; $('deviceTemp').textContent = temp; $('deviceHumidity').textContent = humid; $('sensorUpdated').textContent = sensorUpdatedAt ? new Date(sensorUpdatedAt).toLocaleString('th-TH') : 'ยังไม่มีข้อมูล';
+    renderDashboardHealth(s);
+    $('deviceUptime').textContent = txt(uptime); $('deviceRssi').textContent = detail(Number.isFinite(d.rssi)?d.rssi:null,' dBm'); $('deviceHeap').textContent = detail(Number.isFinite(d.heap)?d.heap:null,' bytes'); $('deviceReset').textContent = txt(d.resetReason);
+    $('connectionRssi').textContent = detail(Number.isFinite(d.rssi)?d.rssi:null,' dBm'); $('deviceTemp').textContent = temp; $('deviceHumidity').textContent = humid; $('sensorUpdated').textContent = sensorUpdatedAt ? new Date(sensorUpdatedAt).toLocaleString('th-TH') : 'ยังไม่มีข้อมูล';
 
     $('connectedSince').textContent = connectedSince ? new Date(connectedSince).toLocaleString('th-TH') : 'ยังไม่มีข้อมูล'; $('reconnectCount').textContent = String(reconnectCount); $('connectionHeartbeat').textContent = s.heartbeatAt ? new Date(s.heartbeatAt).toLocaleString('th-TH') : 'ยังไม่มีข้อมูล'; $('heartbeatAge').textContent = s.heartbeatAt ? `${Math.max(0,Math.floor((Date.now()-s.heartbeatAt)/1000))} วินาที` : 'ยังไม่มีข้อมูล';
     $('systemEmergency').textContent = s.emergency ? (s.emergency.active ? 'ทำงานอยู่' : 'ปกติ') : 'ยังไม่มีข้อมูล'; $('systemEmergencySource').textContent = s.emergency?.source ? `แหล่งที่มา: ${s.emergency.source}` : 'รอสถานะจาก ESP8266'; $('systemFirmwareError').textContent = s.systemError?.code || 'ยังไม่มีข้อมูล'; $('systemFirmwareErrorDetail').textContent = s.systemError?.message || 'ยังไม่มีข้อมูล';
@@ -633,7 +694,7 @@
     finally { btn.disabled=false; }
   }
   $('weatherRefresh').addEventListener('click',loadWeather); loadWeather();
-  $('systemCheck').addEventListener('click',async()=>{if(!requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่ตรวจสอบการตั้งค่าได้'))return;const result=$('systemCheckResult');result.textContent='กำลังตรวจไฟล์และความพร้อมของระบบ…';try{const paths=['./index.html','./css/app.css','./css/reference-layout.css','./assets/illustrations/farm-landscape.webp','./manifest.json','./sw.js','./js/config.js','./js/state.js','./js/mqtt.js','./js/command-flow.js','./js/sensor-alerts.js','./js/ai-config.js','./js/ai-assistant.js','./js/app.js'];const checks=await Promise.all(paths.map(async p=>{const r=await fetch(p,{cache:'no-store'});return r.ok;}));const manifest=await fetch('./manifest.json',{cache:'no-store'});await manifest.json();result.textContent=checks.every(Boolean)?'ตรวจไฟล์ Dashboard, ภาพประกอบ และ manifest ผ่าน · MQTT/ESP ยังต้องตรวจจากการเชื่อมต่อจริง':'พบไฟล์ที่โหลดไม่สำเร็จ';}catch(e){result.textContent=`ตรวจระบบไม่สำเร็จ: ${e.message}`;}});
+  $('systemCheck').addEventListener('click',async()=>{if(!requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่ตรวจสอบการตั้งค่าได้'))return;const result=$('systemCheckResult');result.textContent='กำลังตรวจไฟล์และความพร้อมของระบบ…';try{const paths=['./index.html','./css/app.css','./css/reference-layout.css','./css/operations-dashboard.css','./assets/illustrations/farm-landscape.webp','./manifest.json','./sw.js','./js/config.js','./js/state.js','./js/mqtt.js','./js/command-flow.js','./js/sensor-alerts.js','./js/ai-config.js','./js/ai-assistant.js','./js/app.js'];const checks=await Promise.all(paths.map(async p=>{const r=await fetch(p,{cache:'no-store'});return r.ok;}));const manifest=await fetch('./manifest.json',{cache:'no-store'});await manifest.json();result.textContent=checks.every(Boolean)?'ตรวจไฟล์ Dashboard, ภาพประกอบ และ manifest ผ่าน · MQTT/ESP ยังต้องตรวจจากการเชื่อมต่อจริง':'พบไฟล์ที่โหลดไม่สำเร็จ';}catch(e){result.textContent=`ตรวจระบบไม่สำเร็จ: ${e.message}`;}});
   $('reloadDashboard').addEventListener('click',async()=>{if(navigator.serviceWorker?.controller){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update()));}location.reload();});
   if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>FarmState.addError('service-worker',e.message)));
   window.addEventListener('farm:esp-timeout',()=>toast('ไม่ได้รับ heartbeat จาก ESP · แสดงออฟไลน์')); window.addEventListener('farm:presence-offline',()=>toast('ESP รายงานออฟไลน์'));

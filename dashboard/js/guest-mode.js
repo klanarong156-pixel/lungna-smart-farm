@@ -30,7 +30,7 @@ const dashboardScripts = [
   './js/mqtt.js?v=2.3.0',
   './js/command-flow.js?v=2.0.0',
   './js/sensor-alerts.js?v=2.0.0',
-  './js/app.js?v=2.4.2'
+  './js/app.js?v=3.0.0'
 ];
 
 async function startGuestDashboard() {
