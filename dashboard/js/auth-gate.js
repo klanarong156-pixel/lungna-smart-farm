@@ -88,7 +88,7 @@ async function startFirebaseGate() {
       './js/sensor-alerts.js?v=2.0.0',
       './js/ai-config.js?v=2.2.0',
       './js/ai-assistant.js?v=2.1.0',
-      './js/app.js?v=2.4.1'
+      './js/app.js?v=2.4.2'
     ];
 
     async function loadDashboardAfterAuthorization(uid) {

@@ -117,7 +117,7 @@
   function navigate(requestedPage) {
     const openFinance = ['finance', 'reports'].includes(requestedPage);
     const openEvents = ['events', 'alerts', 'records'].includes(requestedPage);
-    const aliases = { 'connection-page': 'system', settings: 'system', events: 'records', finance: 'records', reports: 'records', alerts: 'records' };
+    const aliases = { overview: 'home', sensor: 'sensors', control: 'water', 'device-diagnostics': 'devices', 'connection-page': 'system', settings: 'system', events: 'records', finance: 'records', reports: 'records', alerts: 'records' };
     if (!accessPolicy()?.mayAccessPage(currentRole(), requestedPage)) {
       requestedPage = 'home';
       toast('บัญชีนี้ไม่มีสิทธิ์เปิดหน้านี้');
@@ -125,7 +125,7 @@
     let page = aliases[requestedPage] || requestedPage;
     if (!document.querySelector(`[data-page="${page}"]`)) page = 'home';
     document.querySelectorAll('.page').forEach(n => n.classList.toggle('active', n.dataset.page === page));
-    const navPage = openFinance ? 'reports' : openEvents ? 'alerts' : page === 'weather' ? 'home' : (page === 'devices' || page === 'system') ? 'profile' : page;
+    const navPage = openFinance ? 'reports' : openEvents ? 'alerts' : page === 'weather' ? 'home' : (page === 'devices' || page === 'system' || page === 'profile') ? 'settings' : page;
     document.querySelectorAll('[data-nav]').forEach(n => n.classList.toggle('active', n.dataset.nav === navPage));
     const hashPage = openFinance ? 'finance' : (requestedPage === 'records' ? 'records' : openEvents ? 'events' : page);
     history.replaceState(null, '', `#${hashPage}`);
@@ -434,7 +434,9 @@
     $('homeNextSchedule').textContent = `${upcoming.slot.on} · ${label}`;
   }
   function renderTrend() {
-    const root = $('homeTrendChart'), samples = sensorHistory.filter(p => Date.now() - p.at < HISTORY_WINDOW_MS);
+    const root = $('sensorTrendChart');
+    if (!root) return;
+    const samples = sensorHistory.filter(p => Date.now() - p.at < HISTORY_WINDOW_MS);
     if (samples.length < 2) { root.innerHTML = '<p class="empty-state">รอข้อมูลเซนเซอร์อย่างน้อย 2 จุด</p>'; return; }
     const row = (key, label, unit, color, precision = 1) => {
       const threshold = sensorAlertThresholds[key], values = samples.map(p => p[key]), min = Math.min(...values, threshold), max = Math.max(...values, threshold), span = max - min || 1;
@@ -446,6 +448,31 @@
     };
     root.innerHTML = row('temperature','อุณหภูมิ',' °C','#E67624',2) + row('humidity','ความชื้น',' %','#078AAD');
   }
+  function renderSensorDetails(s) {
+    const temp = Number.isFinite(s.temperature) ? `${formatTemperature(s.temperature)} °C` : 'ยังไม่มีข้อมูล';
+    const humidity = Number.isFinite(s.humidity) ? `${s.humidity.toFixed(1)} % RH` : 'ยังไม่มีข้อมูล';
+    $('sensorDetailTemp').textContent = temp;
+    $('sensorDetailHumidity').textContent = humidity;
+    $('sensorTempThresholdSummary').textContent = `${sensorAlertThresholds.temperature} °C`;
+    $('sensorHumidityThresholdSummary').textContent = `${sensorAlertThresholds.humidity} % RH`;
+    const status = $('sensorFreshness');
+    if (!Number.isFinite(s.temperature) && !Number.isFinite(s.humidity)) {
+      status.textContent = 'ไม่มีข้อมูล'; status.dataset.state = 'unknown'; status.className = 'status-badge neutral';
+      $('sensorDetailUpdated').textContent = 'ยังไม่มี timestamp จากข้อมูลจริง';
+      return;
+    }
+    if (!sensorUpdatedAt) {
+      status.textContent = 'ไม่ทราบความสดใหม่'; status.dataset.state = 'unknown'; status.className = 'status-badge neutral';
+      $('sensorDetailUpdated').textContent = 'ยังไม่มีเวลาได้รับข้อมูลที่ยืนยันได้';
+      return;
+    }
+    const age = Math.max(0, Date.now() - sensorUpdatedAt);
+    const stale = age > SENSOR_ALERT_MAX_AGE_MS;
+    status.textContent = stale ? 'ข้อมูลเก่า · Stale' : 'ข้อมูลล่าสุด';
+    status.dataset.state = stale ? 'stale' : 'fresh';
+    status.className = stale ? 'status-badge stale' : 'status-badge online';
+    $('sensorDetailUpdated').textContent = `ได้รับข้อมูล ${new Date(sensorUpdatedAt).toLocaleString('th-TH')}`;
+  }
   function renderTodaySummary() {
     const today = new Date();
     const todayEvents = events.filter(e => { const d = new Date(e.at); return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate(); });
@@ -455,7 +482,7 @@
     $('todaySummaryNote').textContent = todayEvents.length ? `บันทึกในเบราว์เซอร์นี้ · ${todayEvents.length} เหตุการณ์` : 'ไม่มีเหตุการณ์ที่บันทึกไว้วันนี้';
   }
   function renderHomeInsights(s) {
-    renderHomeAlert(s); renderHomeSchedule(s); renderTrend(); renderTodaySummary();
+    renderHomeAlert(s); renderHomeSchedule(s); renderTrend(); renderTodaySummary(); renderSensorDetails(s);
   }
   function render(s) {
     const conn = $('connection'); conn.dataset.state = s.connection; conn.querySelector('span').textContent = `MQTT · ${labels[s.connection] || s.connection}`;

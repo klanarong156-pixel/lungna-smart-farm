@@ -1,8 +1,8 @@
-const CACHE = 'lungna-shell-v32';
+const CACHE = 'lungna-shell-v33';
 const OWNED_CACHE_PREFIX = 'lungna-shell-';
 const SHELL = [
-  './', './index.html', './css/app.css', './css/reference-layout.css?v=2.4.0', './css/guest-mode.css?v=1.1.0', './js/guest-mode.js?v=1.2.1', './js/auth-policy.mjs', './js/config.js?v=2.2.0', './js/state.js?v=2.1.0',
-  './js/mqtt.js?v=2.3.0', './js/command-flow.js?v=2.0.0', './js/sensor-alerts.js?v=2.0.0', './js/app.js?v=2.4.1', './manifest.json',
+  './', './index.html', './css/app.css', './css/reference-layout.css?v=2.5.0', './css/guest-mode.css?v=1.1.0', './js/guest-mode.js?v=1.2.1', './js/auth-policy.mjs', './js/config.js?v=2.2.0', './js/state.js?v=2.1.0',
+  './js/mqtt.js?v=2.3.0', './js/command-flow.js?v=2.0.0', './js/sensor-alerts.js?v=2.0.0', './js/app.js?v=2.4.2', './manifest.json',
   './assets/icons/suanlungna-pwa-192.png', './assets/icons/suanlungna-pwa-512.png',
   './assets/logo/suanlungna-farm-logo.webp', './assets/icons/favicon.svg', './assets/icons/favicon-64.png',
   './assets/logo/suanlungna-icon.svg', './assets/logo/suanlungna-primary.svg', './assets/logo/suanlungna-compact.svg',

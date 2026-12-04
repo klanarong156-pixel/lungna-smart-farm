@@ -5,7 +5,7 @@ const vm = require('node:vm');
 (async () => {
   const source = fs.readFileSync('dashboard/sw.js', 'utf8');
   const handlers = {};
-  const existing = ['lungna-shell-v3','lungna-shell-v4','lungna-shell-v5','lungna-shell-v6','lungna-shell-v7','lungna-shell-v8','lungna-shell-v9','lungna-shell-v10','lungna-shell-v11','lungna-shell-v12','lungna-shell-v13','lungna-shell-v14','lungna-shell-v15','lungna-shell-v16','lungna-shell-v17','lungna-shell-v18','lungna-shell-v19','lungna-shell-v20','lungna-shell-v21','lungna-shell-v22','lungna-shell-v23','lungna-shell-v24','lungna-shell-v25','lungna-shell-v26','lungna-shell-v27','lungna-shell-v28','lungna-shell-v29','lungna-shell-v30','lungna-shell-v31','unrelated-workbox-cache','another-app-cache'];
+  const existing = ['lungna-shell-v3','lungna-shell-v4','lungna-shell-v5','lungna-shell-v6','lungna-shell-v7','lungna-shell-v8','lungna-shell-v9','lungna-shell-v10','lungna-shell-v11','lungna-shell-v12','lungna-shell-v13','lungna-shell-v14','lungna-shell-v15','lungna-shell-v16','lungna-shell-v17','lungna-shell-v18','lungna-shell-v19','lungna-shell-v20','lungna-shell-v21','lungna-shell-v22','lungna-shell-v23','lungna-shell-v24','lungna-shell-v25','lungna-shell-v26','lungna-shell-v27','lungna-shell-v28','lungna-shell-v29','lungna-shell-v30','lungna-shell-v31','lungna-shell-v32','unrelated-workbox-cache','another-app-cache'];
   const deleted = [];
   const self = {
     addEventListener: (name, handler) => { handlers[name] = handler; },
@@ -23,13 +23,13 @@ const vm = require('node:vm');
   handlers.activate({ waitUntil: promise => { activation = promise; } });
   await activation;
   assert.deepEqual(JSON.parse(JSON.stringify(deleted.sort())), existing.filter(key => key.startsWith('lungna-shell-')).sort());
-  assert.match(source, /const CACHE = 'lungna-shell-v32'/);
+  assert.match(source, /const CACHE = 'lungna-shell-v33'/);
   assert.match(source, /key\.startsWith\(OWNED_CACHE_PREFIX\)/);
   assert.match(source, /assets\/logo\/suanlungna-farm-logo\.webp/);
   assert.match(source, /assets\/icons\/suanlungna-pwa-192\.png/);
   assert.match(source, /assets\/icons\/suanlungna-pwa-512\.png/);
   assert.match(source, /css\/reference-layout\.css/);
-  assert.match(source, /css\/reference-layout\.css\?v=2\.4\.0/);
+  assert.match(source, /css\/reference-layout\.css\?v=2\.5\.0/);
   assert.match(source, /css\/guest-mode\.css\?v=1\.1\.0/);
   assert.match(source, /js\/guest-mode\.js\?v=1\.2\.1/);
   assert.doesNotMatch(source, /css\/auth\.css|js\/auth-gate\.js|js\/firebase-config\.mjs/);
@@ -40,8 +40,8 @@ const vm = require('node:vm');
   assert.match(source, /js\/command-flow\.js\?v=2\.0\.0/);
   assert.match(source, /js\/sensor-alerts\.js\?v=2\.0\.0/);
   assert.doesNotMatch(source, /ai-config|ai-assistant|cucumber-illustration|ai-farm-helper/);
-  assert.match(source, /js\/app\.js\?v=2\.4\.1/);
+  assert.match(source, /js\/app\.js\?v=2\.4\.2/);
   assert.match(source, /assets\/illustrations\/farm-landscape\.webp/);
   for (const asset of ['hero-farmer-garden.jpg','water-pump-illustration.jpg']) assert.ok(source.includes(`assets/v2/${asset}`), `missing V2 offline asset ${asset}`);
-  console.log('PASS service worker cache: v32 guest-control shell, farm logo/PWA icons, EMQX MQTT assets; unavailable AI/crop assets omitted, older dashboard caches only, unrelated namespaces preserved');
+  console.log('PASS service worker cache: v33 guest-control shell, farm logo/PWA icons, EMQX MQTT assets; unavailable AI/crop assets omitted, older dashboard caches only, unrelated namespaces preserved');
 })().catch(error => { console.error(error); process.exitCode = 1; });
