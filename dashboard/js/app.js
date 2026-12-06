@@ -125,7 +125,7 @@
     let page = aliases[requestedPage] || requestedPage;
     if (!document.querySelector(`[data-page="${page}"]`)) page = 'home';
     document.querySelectorAll('.page').forEach(n => n.classList.toggle('active', n.dataset.page === page));
-    const navPage = openFinance ? 'reports' : openEvents ? 'alerts' : page === 'weather' ? 'home' : (page === 'devices' || page === 'system' || page === 'profile') ? 'settings' : page;
+    const navPage = page === 'home' || page === 'water' || page === 'sensors' || page === 'records' ? page : 'more';
     document.querySelectorAll('[data-nav]').forEach(n => n.classList.toggle('active', n.dataset.nav === navPage));
     const hashPage = openFinance ? 'finance' : (requestedPage === 'records' ? 'records' : openEvents ? 'events' : page);
     history.replaceState(null, '', `#${hashPage}`);
@@ -495,19 +495,50 @@
     $('homeNextSchedule').textContent = `${upcoming.slot.on} · ${label}`;
   }
   function renderTrend() {
-    const root = $('sensorTrendChart');
-    if (!root) return;
-    const samples = sensorHistory.filter(p => Date.now() - p.at < HISTORY_WINDOW_MS);
-    if (samples.length < 2) { root.innerHTML = '<p class="empty-state">รอข้อมูลเซนเซอร์อย่างน้อย 2 จุด</p>'; return; }
-    const row = (key, label, unit, color, precision = 1) => {
-      const threshold = sensorAlertThresholds[key], values = samples.map(p => p[key]), min = Math.min(...values, threshold), max = Math.max(...values, threshold), span = max - min || 1;
-      const firstAt = samples[0].at, elapsed = Math.max(1, samples[samples.length - 1].at - firstAt);
-      const points = values.map((value,i) => `${((samples[i].at - firstAt) * 300 / elapsed).toFixed(1)},${(44 - ((value - min) / span) * 36).toFixed(1)}`).join(' ');
-      const thresholdY = (44 - ((threshold - min) / span) * 36).toFixed(1);
-      const firstTime = new Date(samples[0].at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}), lastTime = new Date(samples[samples.length - 1].at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-      return `<div class="trend-row"><div class="trend-row-heading"><span>${label}</span><b>${values[values.length - 1].toFixed(precision)}${unit}</b></div><svg viewBox="0 0 300 52" role="img" aria-label="แนวโน้ม${label} ${samples.length} จุด จาก ${firstTime} ถึง ${lastTime} · เส้นประคือเกณฑ์แจ้งเตือน ${threshold}${unit}"><line x1="0" y1="46" x2="300" y2="46"/><line class="trend-threshold" x1="0" y1="${thresholdY}" x2="300" y2="${thresholdY}"/><polyline points="${points}" stroke="${color}"/></svg><small>${firstTime}<span>${lastTime}</span></small></div>`;
-    };
-    root.innerHTML = row('temperature','อุณหภูมิ',' °C','#E67624',2) + row('humidity','ความชื้น',' %','#078AAD');
+    const roots = [...document.querySelectorAll('#sensorTrendChart, #homeSensorTrendChart')];
+    if (!roots.length) return;
+    const samples = sensorHistory
+      .filter(p => Date.now() - p.at < HISTORY_WINDOW_MS)
+      .sort((a, b) => a.at - b.at);
+    if (samples.length < 2) {
+      const empty = '<div class="trend-empty"><b>รอข้อมูลย้อนหลัง</b><span>กราฟจะแสดงเมื่อได้รับข้อมูล DHT11 จริงอย่างน้อย 2 จุด</span></div>';
+      roots.forEach(root => { root.innerHTML = empty; });
+      return;
+    }
+    const firstAt = samples[0].at, lastAt = samples[samples.length - 1].at;
+    const elapsed = Math.max(1, lastAt - firstAt);
+    const series = [
+      { key: 'temperature', label: 'อุณหภูมิ', unit: '°C', color: '#df8c3c', pathClass: 'trend-temp-path', thresholdClass: 'trend-threshold-temp', threshold: sensorAlertThresholds.temperature, precision: 2 },
+      { key: 'humidity', label: 'ความชื้นสัมพัทธ์', unit: '% RH', color: '#378fca', pathClass: 'trend-humidity-path', thresholdClass: 'trend-threshold-humidity', threshold: sensorAlertThresholds.humidity, precision: 1 }
+    ];
+    const chartSeries = series.map(item => {
+      const values = samples.map(point => point[item.key]);
+      const minimum = Math.min(...values), maximum = Math.max(...values);
+      const rawSpan = maximum - minimum;
+      const padding = rawSpan ? rawSpan * 0.12 : Math.max(Math.abs(maximum) * 0.03, 0.5);
+      const low = Math.min(minimum, item.threshold) - padding, high = Math.max(maximum, item.threshold) + padding, span = Math.max(0.001, high - low);
+      const coordinates = values.map((value, index) => ({
+        x: 10 + ((samples[index].at - firstAt) / elapsed) * 460,
+        y: 8 + ((high - value) / span) * 104
+      }));
+      const path = coordinates.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+      const thresholdY = 8 + ((high - item.threshold) / span) * 104;
+      const threshold = item.threshold >= low && item.threshold <= high
+        ? `<line class="${item.thresholdClass}" x1="10" y1="${thresholdY.toFixed(1)}" x2="470" y2="${thresholdY.toFixed(1)}"/>`
+        : '';
+      const latest = values[values.length - 1];
+      const format = value => value.toFixed(item.precision);
+      return {
+        ...item, minimum, maximum, latest, path, threshold,
+        ticks: [high, (high + low) / 2, low].map(format),
+        summary: `<div><small>${item.label} · ${item.unit}</small><b>ล่าสุด ${format(latest)} ${item.unit}</b><em>ต่ำสุด ${format(minimum)} · สูงสุด ${format(maximum)}</em></div>`
+      };
+    });
+    const timeAt = fraction => new Date(firstAt + elapsed * fraction).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    const labels = [0, 0.25, 0.5, 0.75, 1].map(fraction => timeAt(fraction));
+    const grid = [8, 60, 112].map(y => `<line class="trend-gridline" x1="10" y1="${y}" x2="470" y2="${y}"/>`).join('');
+    const chart = `<div class="trend-legend"><span><i class="temp-dot"></i>อุณหภูมิ (°C)</span><span><i class="humidity-dot"></i>ความชื้น (% RH)</span><small>เส้นประ: เกณฑ์แจ้งเตือนที่ตั้งไว้</small></div><div class="trend-chart-layout"><div class="trend-axis left" aria-label="แกนอุณหภูมิ"><span>${chartSeries[0].ticks[0]}°</span><span>${chartSeries[0].ticks[1]}°</span><span>${chartSeries[0].ticks[2]}°</span></div><div class="trend-plot"><svg viewBox="0 0 480 122" preserveAspectRatio="none" role="img" aria-label="แนวโน้ม DHT11 จริง ${samples.length} จุด ระหว่าง ${timeAt(0)} ถึง ${timeAt(1)}"><g>${grid}</g>${chartSeries.map(item => `${item.threshold}<path class="${item.pathClass}" d="${item.path}"/>`).join('')}</svg><div class="trend-x-axis">${labels.map(label => `<span>${label}</span>`).join('')}</div></div><div class="trend-axis right" aria-label="แกนความชื้น"><span>${chartSeries[1].ticks[0]}%</span><span>${chartSeries[1].ticks[1]}%</span><span>${chartSeries[1].ticks[2]}%</span></div></div><div class="trend-summary">${chartSeries.map(item => item.summary).join('')}</div><p class="trend-source-note">${samples.length} จุดข้อมูล · ${new Date(firstAt).toLocaleDateString('th-TH')} ${timeAt(0)} – ${timeAt(1)} · เก็บเฉพาะในเบราว์เซอร์นี้</p>`;
+    roots.forEach(root => { root.innerHTML = chart; });
   }
   function renderSensorDetails(s) {
     const temp = Number.isFinite(s.temperature) ? `${formatTemperature(s.temperature)} °C` : 'ยังไม่มีข้อมูล';
@@ -694,7 +725,7 @@
     finally { btn.disabled=false; }
   }
   $('weatherRefresh').addEventListener('click',loadWeather); loadWeather();
-  $('systemCheck').addEventListener('click',async()=>{if(!requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่ตรวจสอบการตั้งค่าได้'))return;const result=$('systemCheckResult');result.textContent='กำลังตรวจไฟล์และความพร้อมของระบบ…';try{const paths=['./index.html','./css/app.css','./css/reference-layout.css','./css/operations-dashboard.css','./assets/illustrations/farm-landscape.webp','./manifest.json','./sw.js','./js/config.js','./js/state.js','./js/mqtt.js','./js/command-flow.js','./js/sensor-alerts.js','./js/ai-config.js','./js/ai-assistant.js','./js/app.js'];const checks=await Promise.all(paths.map(async p=>{const r=await fetch(p,{cache:'no-store'});return r.ok;}));const manifest=await fetch('./manifest.json',{cache:'no-store'});await manifest.json();result.textContent=checks.every(Boolean)?'ตรวจไฟล์ Dashboard, ภาพประกอบ และ manifest ผ่าน · MQTT/ESP ยังต้องตรวจจากการเชื่อมต่อจริง':'พบไฟล์ที่โหลดไม่สำเร็จ';}catch(e){result.textContent=`ตรวจระบบไม่สำเร็จ: ${e.message}`;}});
+  $('systemCheck').addEventListener('click',async()=>{if(!requireRole(mayManageSettings,'เฉพาะ Owner เท่านั้นที่ตรวจสอบการตั้งค่าได้'))return;const result=$('systemCheckResult');result.textContent='กำลังตรวจไฟล์และความพร้อมของระบบ…';try{const paths=['./index.html','./css/app.css','./css/reference-layout.css','./css/operations-dashboard.css','./css/experience.css','./manifest.json','./sw.js','./js/config.js','./js/state.js','./js/mqtt.js','./js/command-flow.js','./js/sensor-alerts.js','./js/ai-config.js','./js/ai-assistant.js','./js/app.js'];const checks=await Promise.all(paths.map(async p=>{const r=await fetch(p,{cache:'no-store'});return r.ok;}));const manifest=await fetch('./manifest.json',{cache:'no-store'});await manifest.json();result.textContent=checks.every(Boolean)?'ตรวจไฟล์ Dashboard และ manifest ผ่าน · MQTT/ESP ยังต้องตรวจจากการเชื่อมต่อจริง':'พบไฟล์ที่โหลดไม่สำเร็จ';}catch(e){result.textContent=`ตรวจระบบไม่สำเร็จ: ${e.message}`;}});
   $('reloadDashboard').addEventListener('click',async()=>{if(navigator.serviceWorker?.controller){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update()));}location.reload();});
   if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>FarmState.addError('service-worker',e.message)));
   window.addEventListener('farm:esp-timeout',()=>toast('ไม่ได้รับ heartbeat จาก ESP · แสดงออฟไลน์')); window.addEventListener('farm:presence-offline',()=>toast('ESP รายงานออฟไลน์'));

@@ -1,13 +1,11 @@
-const CACHE = 'lungna-shell-v34';
+const CACHE = 'lungna-shell-v37';
 const OWNED_CACHE_PREFIX = 'lungna-shell-';
 const SHELL = [
-  './', './index.html', './css/app.css', './css/reference-layout.css?v=2.5.0', './css/operations-dashboard.css?v=1.0.0', './css/guest-mode.css?v=1.1.0', './js/guest-mode.js?v=1.2.2', './js/auth-policy.mjs', './js/config.js?v=2.2.0', './js/state.js?v=2.1.0',
-  './js/mqtt.js?v=2.3.0', './js/command-flow.js?v=2.0.0', './js/sensor-alerts.js?v=2.0.0', './js/app.js?v=3.0.0', './manifest.json',
+  './', './index.html', './css/app.css', './css/reference-layout.css?v=2.5.0', './css/operations-dashboard.css?v=1.0.0', './css/guest-mode.css?v=1.1.0', './css/experience.css?v=3.0.0', './js/guest-mode.js?v=1.2.3', './js/auth-policy.mjs', './js/config.js?v=2.2.0', './js/state.js?v=2.1.0',
+  './js/mqtt.js?v=2.3.0', './js/command-flow.js?v=2.0.0', './js/sensor-alerts.js?v=2.0.0', './js/app.js?v=3.3.0', './manifest.json',
   './assets/icons/suanlungna-pwa-192.png', './assets/icons/suanlungna-pwa-512.png',
-  './assets/logo/suanlungna-farm-logo.webp', './assets/icons/favicon.svg', './assets/icons/favicon-64.png',
+  './assets/logo/suanlungna-farm-logo.webp', './assets/illustrations/farm-landscape.webp', './assets/icons/favicon.svg', './assets/icons/favicon-64.png',
   './assets/logo/suanlungna-icon.svg', './assets/logo/suanlungna-primary.svg', './assets/logo/suanlungna-compact.svg',
-  './assets/illustrations/farm-landscape.webp',
-  './assets/v2/hero-farmer-garden.jpg', './assets/v2/water-pump-illustration.jpg'
 ];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())

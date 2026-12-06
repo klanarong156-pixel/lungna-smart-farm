@@ -2,14 +2,20 @@
 
 ## เมนูใน Guest Control mode
 
+Dashboard v3.3 ใช้ธีมเขียวพรีเมียม พร้อม sidebar บน desktop และ bottom navigation บนมือถือ 5 จุดใช้งาน: ภาพรวม, ระบบน้ำ, เซ็นเซอร์, บันทึก และเพิ่มเติม; หน้าอุปกรณ์, อากาศ, การเชื่อมต่อ/ตั้งค่า และโปรไฟล์อยู่ใน “เพิ่มเติม” เพื่อลดเมนูซ้ำ โดยคง route เดิมไว้รองรับลิงก์และ bookmark เก่า.
+
 | เมนู | route/view | หน้าที่ |
 |---|---|---|
-| หน้าหลัก | `#home` | สถานะ MQTT/ESP, ค่า DHT11, ทางลัดไปควบคุมรีเลย์ 4 ช่อง, ภาพประกอบ, สรุประบบน้ำ/ตาราง, แนวโน้มในเบราว์เซอร์นี้ และเหตุการณ์ |
+| ภาพรวม | `#home` | สถานะ MQTT/ESP, ค่า DHT11, สถานะระบบน้ำ/ตาราง และทางลัดรีเลย์แบบอ่านสถานะ |
+| ระบบน้ำ | `#water` | ควบคุมรีเลย์/โหมดและตั้งตาราง โดยรอ ESP ยืนยัน |
+| เซ็นเซอร์ | `#sensors` | ค่าล่าสุด, ความสดใหม่, แนวโน้มในเบราว์เซอร์นี้ และเกณฑ์เตือน |
+| บันทึก | `#events` / `#finance` | เหตุการณ์และรายงานการเงินตามสิทธิ์ |
+| เพิ่มเติม | `#more` | สถานะอุปกรณ์, พยากรณ์, การเชื่อมต่อ/ตั้งค่า และโปรไฟล์ |
 | รายงาน | ถูกซ่อนใน guest mode | ข้อมูลการเงินและการส่งออก CSV ไม่เปิดให้ guest |
 | แจ้งเตือน | `#events` → Records/Events | ประวัติเหตุการณ์ ตัวกรองยังไม่อ่าน รายละเอียด/แนวทางตรวจสอบ และสถานะ Emergency Stop หรือ sensor threshold badge นับเหตุการณ์ที่ยังไม่อ่านจริง และซ่อนเมื่อเป็นศูนย์ |
-| โปรไฟล์ | `#profile` | สถานะ MQTT/ESP/Firmware และทางลัดไปหน้าอุปกรณ์ ระบบน้ำ และอากาศ; ไม่มีการบังคับ Firebase Login ในโหมดชั่วคราวนี้ |
+| โปรไฟล์ | `#profile` | route เดิมยังเปิดได้จาก “เพิ่มเติม”; ไม่มีการบังคับ Firebase Login ในโหมดชั่วคราวนี้ |
 
-ทั้ง desktop sidebar และ mobile bottom bar ซ่อน Reports ใน guest mode. Guest เปิด `#home`, `#water`, `#devices`, `#weather`, `#events` และ `#profile` เพื่อดูข้อมูลและควบคุมในหน้า Water ได้; `#system`, `#settings`, `#connection-page`, `#finance` และตัวเลือก finance ถูกบล็อก/ซ่อนตาม role `operator`.
+แถบเมนูด้านข้างแสดงบน desktop และ bottom navigation แบบ fixed แสดงบน mobile; Reports ถูกซ่อนใน guest mode. Guest เปิด `#home`, `#water`, `#sensors`, `#records`, `#more`, `#devices`, `#weather`, `#events` และ `#profile` เพื่อดูข้อมูลและควบคุมในหน้า Water ได้; `#system`, `#settings`, `#connection-page`, `#finance` และตัวเลือก finance ถูกบล็อก/ซ่อนตาม role `operator`.
 
 Guest mode ปัจจุบันไม่ตรวจบัญชีหรือ RTDB membership และกำหนด browser session เป็น `operator` เพื่อเปิดคำสั่ง relay/mode/schedule โดยไม่ต้องล็อกอิน. Role model ที่เตรียมไว้สำหรับอนาคตคือ `/members/{uid}` รูปแบบ `{ "active": true, "role": "owner|operator|viewer" }`; ไม่มี public sign-up. Auth gate ยังคงอยู่ใน repository แต่ไม่ได้ถูกโหลดจากหน้าเริ่มต้น. Role checks และ MQTT client guards ทำงานใน browser เท่านั้น; source/assets ยังเป็น public และไม่ได้ทดแทน broker ACL.
 
@@ -27,9 +33,13 @@ Firmware ที่ตรวจสอบเป็น ESP8266 V7.2.1-PHYSICAL-AP-B
 
 หน้า System และการตั้งค่า MQTT ถูกซ่อน/บล็อกใน guest mode. Browser ที่มี MQTT password บันทึกไว้แล้วจะ auto-connect ตามพฤติกรรมเดิม; browser ใหม่จะไม่เชื่อมต่อจนกว่าจะมี credential ที่เหมาะสม (ไม่มี credential ถูกฝังใน source). Guest operator ที่เชื่อม MQTT ได้และได้รับ publish ACL จึงสั่งอุปกรณ์ได้; EMQX ACL คือการควบคุมจริง. การเปิด Firebase Email/Password กลับต้อง restore login UI/entrypoint แยกต่างหาก. Dashboard ไม่ได้อัปโหลด firmware; OTA ยังเป็นกระบวนการบนอุปกรณ์/LAN. Weather เป็นพยากรณ์ Open-Meteo ระดับภูมิภาค ไม่ใช่ค่าจาก DHT11 หรือสัญญาณเตือนภัยท้องถิ่น
 
+## รูปแบบการแสดงผล v3.3
+
+Dashboard ใช้ธีมเขียวพรีเมียมและพื้นหลังสว่าง: บน desktop มี sidebar, climate cards, กราฟย้อนหลัง และสถานะรีเลย์ 4 ช่อง; บน mobile ใช้ bottom navigation ที่เอื้อมถึงง่ายและจัดลำดับการ์ดใหม่. กราฟ Overview และ Sensors ใช้เฉพาะ sensor history ที่บันทึกจริงใน localStorage ของเบราว์เซอร์นี้ และต้องมีอย่างน้อย 2 จุด; ไม่มีการวาดเส้นหรือเติมค่า mock เมื่อข้อมูลไม่พอ. ประวัติยังจำกัดไว้ไม่เกิน 24 ชั่วโมง/300 จุดตามเดิม. เป็นการเปลี่ยน presentation เท่านั้น; routes, DOM hooks, MQTT, command flow, safety checks และ storage contracts คงเดิม.
+
 ## ข้อมูลในเบราว์เซอร์และการตรวจสอบ
 
-ประวัติเหตุการณ์/แนวโน้มเซนเซอร์ เกณฑ์แจ้งเตือน และสมุดการเงินเก็บใน browser storage ตามฟังก์ชันเดิม ไม่มี cloud backup และไม่ใช่ประวัติรวมจากหลายอุปกรณ์ PWA shell ปัจจุบันใช้ cache `lungna-shell-v28`; Service Worker ลบเฉพาะ cache เก่าที่มี prefix `lungna-shell-*` และคง cache ของระบบอื่นไว้. โค้ดแอปไม่เก็บ AI snapshot เป็นประวัติ แต่การประมวลผลหรือ retention ฝั่ง AI provider ขึ้นกับ provider/account policy และต้องตรวจสอบก่อนเปิดใช้
+ประวัติเหตุการณ์/แนวโน้มเซนเซอร์ เกณฑ์แจ้งเตือน และสมุดการเงินเก็บใน browser storage ตามฟังก์ชันเดิม ไม่มี cloud backup และไม่ใช่ประวัติรวมจากหลายอุปกรณ์ PWA shell ปัจจุบันใช้ cache `lungna-shell-v37`; Service Worker ลบเฉพาะ cache เก่าที่มี prefix `lungna-shell-*` และคง cache ของระบบอื่นไว้. โค้ดแอปไม่เก็บ AI snapshot เป็นประวัติ แต่การประมวลผลหรือ retention ฝั่ง AI provider ขึ้นกับ provider/account policy และต้องตรวจสอบก่อนเปิดใช้
 
 ก่อน deploy ให้รัน `./scripts/pre-deploy-check.sh` ซึ่งตรวจ syntax, manifest, tests, firmware source contract และ static asset paths. การตรวจ MQTT hardware เป็นแบบ opt-in/read-only และไม่อยู่ใน predeploy ปกติ; การทดสอบ relay, pump, MQTT จริง และ OTA ต้องทำแยกในสถานที่อย่างปลอดภัย
 
