@@ -12,7 +12,7 @@ command -v node >/dev/null 2>&1 || fail 'Node.js is required'
 log 'Checking JavaScript syntax'
 while IFS= read -r -d '' file; do
   node --check "$file"
-done < <(find dashboard/js -type f -name '*.js' -print0 | sort -z)
+done < <(find dashboard/js dashboard/next -type f -name '*.js' -print0 | sort -z)
 node --check dashboard/sw.js
 node --check ai-worker/src/index.mjs
 
