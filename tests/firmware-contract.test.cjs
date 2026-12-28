@@ -6,7 +6,7 @@ const secretsHeader = fs.readFileSync('firmware/esp8266/src/emqx_secrets.h', 'ut
 const workflow = fs.readFileSync('.github/workflows/firmware.yml', 'utf8');
 const dashboardConfig = fs.readFileSync('dashboard/js/config.js', 'utf8');
 
-assert.match(source, /#define SMARTFARM_VERSION "V7\.2\.1-PHYSICAL-AP-BUTTON"/);
+assert.match(source, /#define SMARTFARM_VERSION "V7\.2\.2-NTP-PRIMARY"/);
 assert.match(workflow, /Read release version from firmware source/);
 assert.match(workflow, /release_version=\$version/);
 assert.match(workflow, /SmartFarm_\$\{\{ steps\.version\.outputs\.release_version \}\}\.bin/);
@@ -55,6 +55,13 @@ assert.match(source, /PUMP_SAFETY_TIMEOUT/);
 assert.match(source, /EMERGENCY_RESET_REQUIRES_RESUME/);
 assert.match(source, /autoResumePending/);
 assert.match(source, /uint32_t currentEpoch\(\)/);
+const scheduleClock = source.slice(
+  source.indexOf('bool scheduleClockMinutes(uint16_t &minutes) {'),
+  source.indexOf('\nbool relayScheduleDesired(uint8_t r, uint16_t now) {')
+);
+assert.ok(scheduleClock.indexOf('ntpTimeValid') < scheduleClock.indexOf('readRtcNow'), 'schedules must prefer validated NTP and retain RTC as backup');
+const heartbeatClockBlock = source.slice(source.indexOf('void publishHeartbeat()'), source.indexOf('\nvoid loop()'));
+assert.match(heartbeatClockBlock, /d\["clockSource"\] = ntpNowValid \? "ntp" : \(rtcNowValid \? "rtc" : "none"\)/);
 assert.match(source, /SMARTFARM_ESTOP_V1/);
 assert.match(source, /LittleFS\.rename\("\/emergency\.lock\.tmp", "\/emergency\.lock"\)/);
 assert.match(source, /LittleFS\.exists\("\/emergency\.lock"\) \|\|[\s\S]*LittleFS\.exists\("\/emergency\.lock\.tmp"\)/);

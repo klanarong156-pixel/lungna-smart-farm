@@ -5,7 +5,7 @@ const vm = require('node:vm');
 (async () => {
   const source = fs.readFileSync('dashboard/sw.js', 'utf8');
   const handlers = {};
-  const existing = ['lungna-shell-v3','lungna-shell-v4','lungna-shell-v5','lungna-shell-v6','lungna-shell-v7','lungna-shell-v8','lungna-shell-v9','lungna-shell-v10','lungna-shell-v11','lungna-shell-v12','lungna-shell-v13','lungna-shell-v14','lungna-shell-v15','lungna-shell-v16','lungna-shell-v17','lungna-shell-v18','lungna-shell-v19','lungna-shell-v20','lungna-shell-v21','lungna-shell-v22','lungna-shell-v23','lungna-shell-v24','lungna-shell-v25','lungna-shell-v26','lungna-shell-v27','lungna-shell-v28','lungna-shell-v29','lungna-shell-v30','lungna-shell-v31','lungna-shell-v32','lungna-shell-v33','lungna-shell-v34','unrelated-workbox-cache','another-app-cache'];
+  const existing = ['lungna-shell-v3','lungna-shell-v4','lungna-shell-v5','lungna-shell-v6','lungna-shell-v7','lungna-shell-v8','lungna-shell-v9','lungna-shell-v10','lungna-shell-v11','lungna-shell-v12','lungna-shell-v13','lungna-shell-v14','lungna-shell-v15','lungna-shell-v16','lungna-shell-v17','lungna-shell-v18','lungna-shell-v19','lungna-shell-v20','lungna-shell-v21','lungna-shell-v22','lungna-shell-v23','lungna-shell-v24','lungna-shell-v25','lungna-shell-v26','lungna-shell-v27','lungna-shell-v28','lungna-shell-v29','lungna-shell-v30','lungna-shell-v31','lungna-shell-v32','lungna-shell-v33','lungna-shell-v34','lungna-shell-v35','lungna-shell-v36','lungna-shell-v37','unrelated-workbox-cache','another-app-cache'];
   const deleted = [];
   const self = {
     addEventListener: (name, handler) => { handlers[name] = handler; },
@@ -23,7 +23,7 @@ const vm = require('node:vm');
   handlers.activate({ waitUntil: promise => { activation = promise; } });
   await activation;
   assert.deepEqual(JSON.parse(JSON.stringify(deleted.sort())), existing.filter(key => key.startsWith('lungna-shell-')).sort());
-  assert.match(source, /const CACHE = 'lungna-shell-v37'/);
+  assert.match(source, /const CACHE = 'lungna-shell-v38'/);
   assert.match(source, /key\.startsWith\(OWNED_CACHE_PREFIX\)/);
   assert.match(source, /assets\/logo\/suanlungna-farm-logo\.webp/);
   assert.match(source, /assets\/icons\/suanlungna-pwa-192\.png/);
@@ -42,8 +42,8 @@ const vm = require('node:vm');
   assert.match(source, /js\/command-flow\.js\?v=2\.0\.0/);
   assert.match(source, /js\/sensor-alerts\.js\?v=2\.0\.0/);
   assert.doesNotMatch(source, /ai-config|ai-assistant|cucumber-illustration|ai-farm-helper/);
-  assert.match(source, /js\/app\.js\?v=3\.3\.0/);
+  assert.match(source, /js\/app\.js\?v=3\.4\.0/);
   assert.match(source, /assets\/illustrations\/farm-landscape\.webp/, 'the active green masthead asset is precached');
   assert.doesNotMatch(source, /hero-farmer-garden\.jpg|water-pump-illustration\.jpg/, 'unused decorative images are not precached');
-  console.log('PASS service worker cache: v37 premium green dashboard shell, responsive navigation, farm masthead asset, old dashboard caches only, unrelated namespaces preserved');
+  console.log('PASS service worker cache: v38 premium green dashboard shell, responsive navigation, farm masthead asset, old dashboard caches only, unrelated namespaces preserved');
 })().catch(error => { console.error(error); process.exitCode = 1; });

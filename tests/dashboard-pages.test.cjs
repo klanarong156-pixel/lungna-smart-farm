@@ -37,13 +37,13 @@ assert.match(css, /--primary:\s*#286b43/,'overview uses the approved premium gre
 assert.match(css, /\.sidebar-nav\s*\{\s*display:grid/,'desktop navigation uses a vertical sidebar');
 assert.match(css, /\.bottom-nav\s*\{\s*display:none/,'mobile dock is hidden on desktop');
 assert.match(css, /@media \(max-width:759px\)[\s\S]*?\.bottom-nav\s*\{[^}]*display:flex/,'mobile bottom navigation is enabled for one-hand use');
-assert.match(app, /DS3231 ไม่พร้อม · ใช้ NTP สำรอง/);
+assert.match(app, /RTC สำรองไม่พร้อม · NTP ยังใช้เป็นหลัก/);
 assert.match(app, /IP ไม่ได้รายงาน[\s\S]*ไม่ได้แปลว่า Wi-Fi ออฟไลน์/);
 assert.match(app, /function formatTemperature\(value\).*value\.toFixed\(2\)/);
 assert.match(app, /sensorTrendChart, #homeSensorTrendChart/);
 assert.doesNotMatch(html, /Soil Sensor|data-nav="connection-page"|data-nav="events"|data-nav="profile"/);
 assert.doesNotMatch(html, /system-landscape|hero-farmer-garden\.jpg|water-pump-illustration\.jpg/, 'unused legacy imagery is removed from active dashboard routes');
-assert.match(serviceWorker, /const CACHE = 'lungna-shell-v37'/);
+assert.match(serviceWorker, /const CACHE = 'lungna-shell-v38'/);
 assert.match(html, /<body data-auth-state="guest" data-access-mode="guest" data-user-role="operator">[\s\S]*id="guestStartup"[\s\S]*id="appShell" class="app-shell" hidden/);
 assert.match(html, /guest-mode\.css\?v=1\.1\.0/);
 assert.match(html, /experience\.css\?v=3\.0\.0/);
@@ -53,6 +53,7 @@ assert.doesNotMatch(html, /<script[^>]+(?:mqtt\.min\.js|\.\/js\/(?:config|state|
 assert.match(guestMode, /dataset\.userRole = 'operator'/);
 assert.match(guestMode, /window\.SmartFarmAccessPolicy = accessPolicy[\s\S]*for \(const src of dashboardScripts\)/);
 assert.match(serviceWorker, /guest-mode\.js\?v=1\.2\.3/);
+assert.match(serviceWorker, /app\.js\?v=3\.4\.0/);
 assert.match(authGate, /get\(ref\(database, `members\/\$\{user\.uid\}`\)\)/);
 assert.match(authGate, /await loadDashboardAfterAuthorization\(user\.uid\)/);
 assert.ok(authGate.indexOf('await loadDashboardAfterAuthorization(user.uid)') > authGate.indexOf('normalizeMembership'), 'dashboard scripts load only after membership validation');

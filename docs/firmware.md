@@ -1,6 +1,10 @@
 # Firmware Version และ Responsibilities
 
-Firmware V7.2.1-PHYSICAL-AP-BUTTON เป็น source ปัจจุบันที่ต่อยอดจาก baseline ที่ตรวจจาก New140869 โดยคง source safety logic และเพิ่มปุ่ม physical AP setup. ESP8266 จัดการ GPIO relay, AUTO/MANUAL, schedule (เมื่อ clock valid), emergency lock, Wi-Fi/MQTT reconnect, DHT11, RTC/NTP และ OTA safe state.
+Firmware source candidate `V7.2.2-NTP-PRIMARY` ต่อจาก production baseline `V7.2.1-PHYSICAL-AP-BUTTON`; candidate นี้ยังไม่ release, flash หรือ hardware-validated. ESP8266 จัดการ GPIO relay, AUTO/MANUAL, schedule (เมื่อ clock valid), emergency lock, Wi-Fi/MQTT reconnect, DHT11, RTC/NTP และ OTA safe state.
+
+### Clock source policy
+
+Validated NTP is the primary clock for schedule decisions and timestamps. The firmware synchronizes NTP after Wi-Fi connects and periodically retries; when NTP is invalid it uses a valid DS3231 reading as backup. When neither source passes validation, schedule execution pauses and TLS waits for a valid clock. NTP requires working Wi-Fi/DNS and outbound UDP port `123`. Heartbeat reports `clockSource` (`ntp`, `rtc` or `none`), `ntp`, `rtc` and `clockValid` independently. This source change does not itself update or flash the device; verify time zone, schedule behavior, NTP loss and power-cycle recovery on the target hardware before release.
 
 ## EMQX Cloud Serverless setup
 

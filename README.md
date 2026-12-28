@@ -41,4 +41,4 @@ Static/regression tests validate JS/JSON, Auth membership/role policy, MQTT stat
 
 ## Version
 
-Production baseline: **V7.2.1**; firmware string: `V7.2.1-PHYSICAL-AP-BUTTON`. See [CHANGELOG](docs/CHANGELOG.md) for release status.
+Production baseline remains **V7.2.1** (`V7.2.1-PHYSICAL-AP-BUTTON`). Current source candidate is **V7.2.2-NTP-PRIMARY**; it has not been released, flashed, or hardware-validated. See [CHANGELOG](docs/CHANGELOG.md) for status.

@@ -1,4 +1,4 @@
-// SmartFarm V7.2.1 - hardened ESP8266 controller + physical AP setup button
+// SmartFarm V7.2.2 - NTP-primary ESP8266 controller + physical AP setup button
 // Hardware: DHT11 + 4 relays + DS3231
 // Fixes: boot/reset diagnostics, NTP init order, reduced JSON stack usage,
 // non-blocking reconnect behavior, safer WiFiManager recovery, explicit MQTT
@@ -24,7 +24,7 @@
 
 struct ScheduleSlot;
 
-#define SMARTFARM_VERSION "V7.2.1-PHYSICAL-AP-BUTTON"
+#define SMARTFARM_VERSION "V7.2.2-NTP-PRIMARY"
 #define MQTT_PORT 8883
 #define MQTT_BASE "smartfarm"
 #define TZ_OFFSET_SECONDS (7L * 3600L)
@@ -538,23 +538,25 @@ bool readRtcNow(DateTime &value) {
   return true;
 }
 bool clockIsValid() {
+  if (ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH) return true;
   if (rtcAvailable && rtcTimeValid) {
     DateTime checked(2000, 1, 1);
     if (readRtcNow(checked)) return true;
   }
-  return ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH;
+  return false;
 }
 bool scheduleClockMinutes(uint16_t &minutes) {
+  // NTP is the primary clock; use the battery-backed DS3231 only when NTP is invalid.
+  if (ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH) {
+    minutes = ntp.getHours() * 60U + ntp.getMinutes();
+    return true;
+  }
   DateTime rtcNow(2000, 1, 1);
   if (readRtcNow(rtcNow)) {
     minutes = rtcNow.hour() * 60U + rtcNow.minute();
     return true;
   }
-  // A missing or power-lost DS3231 must not disable schedules when NTP is valid.
-  // NTPClient already applies TZ_OFFSET_SECONDS to getHours/getMinutes.
-  if (!ntpTimeValid || ntp.getEpochTime() < MIN_VALID_EPOCH) return false;
-  minutes = ntp.getHours() * 60U + ntp.getMinutes();
-  return true;
+  return false;
 }
 bool relayScheduleDesired(uint8_t r, uint16_t now) {
   if (r >= RELAY_COUNT)
@@ -1190,25 +1192,27 @@ void runReminders() {
 }
 
 uint16_t currentMinutes() {
+  if (ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH)
+    return ntp.getHours() * 60U + ntp.getMinutes();
   DateTime now(2000, 1, 1);
   if (readRtcNow(now)) return now.hour() * 60U + now.minute();
-  if (!ntpTimeValid || ntp.getEpochTime() < MIN_VALID_EPOCH) return 0;
-  return ntp.getHours() * 60U + ntp.getMinutes();
+  return 0;
 }
 String rtcIso() {
   DateTime now(2000, 1, 1);
-  if (!readRtcNow(now)) {
-    if (!ntpTimeValid || ntp.getEpochTime() < MIN_VALID_EPOCH) return String();
+  if (ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH) {
     now = DateTime(ntp.getEpochTime());
+  } else if (!readRtcNow(now)) {
+    return String();
   }
   return formatLocalIsoSafe(now.year(), now.month(), now.day(), now.hour(),
                             now.minute(), now.second());
 }
 uint32_t currentEpoch() {
-  DateTime now(2000, 1, 1);
-  if (readRtcNow(now)) return now.unixtime();
   if (ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH)
     return ntp.getEpochTime();
+  DateTime now(2000, 1, 1);
+  if (readRtcNow(now)) return now.unixtime();
   return 0;
 }
 void initRTC() {
@@ -1216,7 +1220,7 @@ void initRTC() {
   delay(5);
   rtcAvailable = rtc.begin();
   if (!rtcAvailable) {
-    Serial.println(F("DS3231 not found - NTP fallback"));
+    Serial.println(F("DS3231 not found - NTP remains primary clock"));
     return;
   }
   if (rtc.lostPower()) {
@@ -1226,7 +1230,7 @@ void initRTC() {
     DateTime n(2000, 1, 1);
     rtcTimeValid = readRtcNow(n);
     if (!rtcTimeValid)
-      Serial.println(F("DS3231 returned invalid time - NTP fallback"));
+      Serial.println(F("DS3231 returned invalid time - NTP remains primary clock"));
   }
 }
 bool syncNTPFromInternet(bool force = false) {
@@ -2622,12 +2626,14 @@ void publishHeartbeat() {
   d["pumpRuntimeSec"] = relayOn(0) && pumpStartedAt
                              ? (millis() - pumpStartedAt) / 1000UL
                              : 0;
+  DateTime checkedRtc(2000, 1, 1);
+  bool rtcNowValid = readRtcNow(checkedRtc);
+  bool ntpNowValid = ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH;
   String iso = rtcIso();
-  bool rtcNowValid = rtcAvailable && rtcTimeValid && iso.length();
-  d["clockValid"] = rtcNowValid || (ntpTimeValid && ntp.getEpochTime() >= MIN_VALID_EPOCH);
+  d["clockValid"] = ntpNowValid || rtcNowValid;
   d["rtc"] = rtcNowValid;
-  d["ntp"] = ntpTimeValid;
-  d["clockSource"] = rtcNowValid ? "rtc" : (ntpTimeValid ? "ntp" : "none");
+  d["ntp"] = ntpNowValid;
+  d["clockSource"] = ntpNowValid ? "ntp" : (rtcNowValid ? "rtc" : "none");
   d["sensorReads"] = sensorReadCount;
   d["sensorFaults"] = sensorFaultCount;
   d["sensorAgeSec"] = lastSensorValidAt

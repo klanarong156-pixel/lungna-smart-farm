@@ -1,5 +1,6 @@
-## Unreleased — repository hardening and farm branding — 2026-12-02
+## Unreleased — NTP-primary clock and repository hardening — 2026-12-28
 
+- Firmware source candidate `V7.2.2-NTP-PRIMARY` now prefers validated NTP for schedules and timestamps, keeps DS3231 as a backup, and reports NTP/RTC health separately. Dashboard clock-source labels and cache version were updated; no release binary was regenerated and hardware validation/flash remain pending.
 - Dashboard แสดงอุณหภูมิจากเซ็นเซอร์เป็นทศนิยม 2 ตำแหน่งในค่าปัจจุบัน กราฟ และแจ้งเตือน พร้อมเพิ่ม app cache version และ PWA shell เป็น v32.
 - Persisted Emergency Stop state in LittleFS and restore it before schedule evaluation; interrupted/invalid latch data fails closed. Hardware power-cycle and relay-load verification are still required.
 - Vendored the pinned PubSubClient 2.8.0 source with a small RETAIN/DUP metadata patch; firmware rejects retained and duplicate command packets without changing MQTT topics or payloads. Time-based command expiry remains a coordinated protocol upgrade.

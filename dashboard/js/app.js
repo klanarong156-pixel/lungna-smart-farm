@@ -407,7 +407,7 @@
   function deriveDashboardHealth(s) {
     const d = s.device || {}, freshHeartbeat = s.espOnline === true;
     const source = typeof d.clockSource === 'string' ? d.clockSource.trim().toLowerCase() : '';
-    const sourceLabel = source === 'rtc' || source === 'ds3231' ? 'DS3231' : source === 'ntp' ? 'NTP (สำรอง)' : source === 'none' ? 'ไม่มีแหล่งเวลา' : (d.clockSource ? String(d.clockSource) : 'ยังไม่มีข้อมูล');
+    const sourceLabel = source === 'rtc' || source === 'ds3231' ? 'DS3231 (สำรอง)' : source === 'ntp' ? 'NTP (หลัก)' : source === 'none' ? 'ไม่มีแหล่งเวลา' : (d.clockSource ? String(d.clockSource) : 'ยังไม่มีข้อมูล');
     const clockValid = typeof d.clockValid === 'boolean' ? d.clockValid : null;
     const rtcKnown = typeof d.rtc === 'boolean';
     const rtcCoreState = !rtcKnown ? 'unknown' : clockValid === false ? 'danger' : d.rtc ? 'online' : 'warning';
@@ -416,9 +416,9 @@
     const clockValidStatus = clockValid === true ? 'ผ่าน' : clockValid === false ? 'ไม่ผ่าน' : 'ยังไม่มีข้อมูล';
     let rtcAlert = null;
     if (clockValid === false) rtcAlert = { level: 'danger', title: d.rtc === false ? 'DS3231 ไม่พร้อมและเวลาไม่ผ่าน validation' : 'เวลาอุปกรณ์ไม่ผ่าน validation', detail: 'ESP รายงาน clockValid=false · อย่าพึ่งพาเวลาหรือตารางอัตโนมัติจนกว่าจะยืนยันแหล่งเวลาได้' };
-    else if (d.rtc === false && source === 'ntp' && clockValid === true) rtcAlert = { level: 'warning', title: 'DS3231 ไม่พร้อม · ใช้ NTP สำรอง', detail: 'ESP รายงาน clockSource=NTP และ clockValid=true · เวลาที่แสดงอ้างอิง NTP; ตรวจ DS3231/แบตเตอรี่/สาย I²C เมื่อสะดวก' };
+    else if (d.rtc === false && source === 'ntp' && clockValid === true) rtcAlert = { level: 'warning', title: 'RTC สำรองไม่พร้อม · NTP ยังใช้เป็นหลัก', detail: 'ESP รายงาน clockSource=NTP และ clockValid=true · ตารางใช้เวลา NTP; ตรวจ DS3231/แบตเตอรี่/สาย I²C เพื่อให้มีเวลาสำรองเมื่อ NTP ใช้ไม่ได้' };
     else if (d.rtc === false) rtcAlert = { level: 'warning', title: 'DS3231 รายงานว่าไม่พร้อม', detail: `ESP รายงาน rtc=false${sourceLabel !== 'ยังไม่มีข้อมูล' ? ` · แหล่งเวลาที่รายงาน: ${sourceLabel}` : ''} · สถานะนี้ไม่ใช่หลักฐานว่า Wi-Fi ออฟไลน์` };
-    const rtcMeta = !freshHeartbeat ? 'ไม่มี heartbeat สด · สถานะด้านล่างอาจเป็นข้อมูลล่าสุดที่ค้างอยู่' : source === 'ntp' ? `ใช้ NTP สำรอง · เวลา ${clockValid === true ? 'ผ่าน validation' : clockValid === false ? 'ไม่ผ่าน validation' : 'ยังไม่ยืนยัน'}` : sourceLabel !== 'ยังไม่มีข้อมูล' ? `แหล่งเวลา: ${sourceLabel}` : 'รอสถานะเวลาใน heartbeat';
+    const rtcMeta = !freshHeartbeat ? 'ไม่มี heartbeat สด · สถานะด้านล่างอาจเป็นข้อมูลล่าสุดที่ค้างอยู่' : source === 'ntp' ? `ใช้ NTP เป็นแหล่งเวลาหลัก · เวลา ${clockValid === true ? 'ผ่าน validation' : clockValid === false ? 'ไม่ผ่าน validation' : 'ยังไม่ยืนยัน'}` : sourceLabel !== 'ยังไม่มีข้อมูล' ? `แหล่งเวลา: ${sourceLabel}` : 'รอสถานะเวลาใน heartbeat';
     const rtc = { state: freshHeartbeat ? rtcCoreState : 'unknown', status: !freshHeartbeat && rtcKnown ? `ข้อมูลเก่า · ${rtcStatus}` : rtcStatus, source: sourceLabel, ntp: ntpStatus, clockValid: clockValidStatus, meta: rtcMeta, alert: freshHeartbeat ? rtcAlert : null };
 
     const hasSensorData = Number.isFinite(s.temperature) || Number.isFinite(s.humidity);
