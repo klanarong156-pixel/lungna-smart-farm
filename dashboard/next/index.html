@@ -40,13 +40,14 @@
         <div class="mobile-brand"><img src="../assets/logo/suanlungna-icon.svg" alt=""><strong>สวนลุงนะ</strong></div>
         <div class="breadcrumb"><span>สวนลุงนะ</span><b>/</b><strong id="breadcrumbCurrent">ภาพรวมฟาร์ม</strong></div>
         <div class="topbar-actions">
-          <span class="live-status"><i></i><span>ข้อมูลจำลองล่าสุด</span></span>
+          <span class="live-status demo-status"><i></i><span>โหมดตัวอย่าง · ไม่เชื่อมอุปกรณ์</span></span>
           <button class="icon-button" type="button" data-action="show-notifications" aria-label="เปิดแจ้งเตือน">♢<span class="notification-badge">3</span></button>
           <button class="user-menu" type="button" data-action="show-profile"><span class="user-avatar">ลน</span><span class="user-copy"><b>ลุงนะ</b><small>ผู้ดูแลฟาร์ม</small></span><span>⌄</span></button>
         </div>
       </header>
 
       <main id="app" tabindex="-1">
+        <aside class="demo-notice" role="note"><span><strong>พื้นที่ทดลองเท่านั้น</strong> · ข้อมูลทุกตัวเป็นข้อมูลตัวอย่าง ไม่มีการเชื่อม MQTT/เซนเซอร์จริง และทุกปุ่มเปลี่ยนเฉพาะข้อมูลในเบราว์เซอร์ ไม่ได้สั่งปั๊มหรือรีเลย์</span><button type="button" data-action="reset-demo">คืนค่าเริ่มต้น</button></aside>
         <div id="page-root"></div>
       </main>
       <footer class="site-footer"><span>สวนลุงนะ Smart Farm · Dashboard Next</span><span>ข้อมูลตัวอย่างสำหรับทดสอบ UX · <a href="../index.html">ดูระบบ MQTT เดิม</a></span></footer>
