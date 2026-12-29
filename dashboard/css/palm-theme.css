@@ -131,3 +131,64 @@ body {
   .ops-health-tile { min-height: 100px; }
 }
 @media (prefers-reduced-motion: reduce) { .ops-health-tile:hover { transform: none; } }
+
+/* Modern oil-palm palette and typography refinement. */
+:root {
+  --palm-ink: #173c2d;
+  --palm-muted: #718579;
+  --palm-green: #247a4b;
+  --palm-green-deep: #0e4b32;
+  --palm-lime: #a7cf68;
+  --palm-sage: #e5f2df;
+  --palm-sand: #f5efe0;
+  --palm-line: #d6e6d5;
+  --palm-gold: #bd8a42;
+  --palm-surface: rgba(255,255,255,.93);
+  --palm-shadow: 0 14px 34px rgba(22, 73, 43, .11);
+}
+body, button, input, select, textarea {
+  font-family: 'Noto Sans Thai', sans-serif;
+}
+h1, h2, h3, .brand b, .ops-health-value, .ops-device-title h2, .ops-device-metric b {
+  font-family: 'Noto Sans Thai', sans-serif;
+  letter-spacing: -.22px;
+}
+.brand small, .eyebrow, .ops-health-label, .hero-kicker, .trend-range {
+  font-family: Manrope, 'Noto Sans Thai', sans-serif;
+}
+.page h1, .ops-page-heading h1 { font-weight: 700; }
+.page h2, .card h2, .card h3 { font-weight: 700; }
+.eyebrow { color: #397b4e; font-weight: 800; letter-spacing: 1.35px; }
+.topbar-brand b { letter-spacing: -.45px; }
+.sidebar-nav button { font-size: 12px; }
+.sidebar-nav button.active { background: linear-gradient(105deg, #b6d978 0%, #65b765 52%, #3d995b 100%); }
+.page-home .ops-home-hero {
+  border-left-color: var(--palm-gold);
+  background:
+    linear-gradient(90deg, rgba(247,251,239,.98) 0%, rgba(247,251,239,.86) 42%, rgba(247,251,239,.36) 100%),
+    url('../assets/illustrations/farm-landscape.webp') center 74% / cover no-repeat;
+}
+.ops-home-hero h1 { letter-spacing: -.8px; }
+.ops-home-hero .eyebrow { color: #a16f2d; }
+.ops-home-lead { color: #527363; }
+.ops-health-tile[data-state="online"] { border-color: #a8d2aa; background: linear-gradient(145deg, #f6fcf2, #edf8eb); }
+.ops-health-tile[data-state="unknown"] { border-color: #d9e4d9; }
+.ops-health-icon, .ops-panel-mark, .ops-device-icon { background: #e2f0dc; color: #26774a; }
+.ops-water-card { background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(237,248,230,.94)) !important; }
+.ops-water-card #homePumpState { border-color: #d7e5d2; background: #f4f9ef; color: #396b47; }
+.ops-equipment-card .home-device-row[data-state="on"] b { color: #1d7a43; }
+.page-water .relay-switch[data-state="on"] { background: #247a4b; border-color: #247a4b; }
+.page-water .mode-switch-bar strong, .page-water .schedule-slot legend { color: var(--palm-green-deep); }
+.button.primary { box-shadow: 0 6px 14px rgba(14,75,50,.14); }
+.button.secondary { color: #165d3b; }
+.status-badge.online, .ops-status-pill[data-state="online"] { color: #1c7540; }
+.ops-status-pill[data-state="online"] { border-color: #b7dcb7; background: #eff9ec; }
+.reference-badge { color: #96703a; background: #fbf5e8; border-color: #ead9b9; }
+.page-home .home-climate-strip.ops-live-panel { border-top: 3px solid #9fc66d; }
+.ops-climate-value.climate-temperature { background: linear-gradient(135deg, #fff9f0, #fff); }
+.ops-climate-value.climate-humidity { background: linear-gradient(135deg, #f0f9fc, #fff); }
+.ops-climate-value.climate-controller { background: linear-gradient(135deg, #f2faed, #fff); }
+@media (max-width: 759px) {
+  .topbar-brand b { font-size: 15px; }
+  .ops-home-hero h1 { letter-spacing: -.45px; }
+}
