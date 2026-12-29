@@ -1,0 +1,49 @@
+/* Smart Farm UX cleanup: keep the overview actionable and move deep diagnostics to detail pages. */
+
+/* The Overview already shows MQTT/ESP health. RTC and network/IP remain available
+   on Devices, where their full diagnostics live. */
+.ops-health-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ops-health-tile#healthRtc,
+.ops-health-tile#healthNetwork {
+  display: none;
+}
+
+/* Sensor values are already visible in the Environment strip and fully detailed
+   on Sensors; avoid a third shortcut card at the bottom of Overview. */
+.home-sensor-shortcut {
+  display: none;
+}
+
+/* Keep the source-of-truth note available to screen readers, but remove visual
+   repetition below the live cards. */
+.home-climate-strip .ops-local-note {
+  display: none;
+}
+
+/* Make the remaining overview blocks read as one clear action flow. */
+.home-dashboard-grid {
+  margin-top: 18px;
+}
+
+@media (max-width: 759px) {
+  .ops-health-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .ops-health-grid {
+    gap: 8px;
+  }
+
+  .ops-health-tile {
+    padding: 13px;
+  }
+
+  .ops-health-value {
+    font-size: 14px;
+  }
+}
