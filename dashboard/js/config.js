@@ -37,7 +37,8 @@ window.SmartFarmConfig = Object.freeze({
   relays: [
     { id: 'pump', label: 'ปั๊มน้ำ', pin: 'D5 / GPIO14', icon: '◉' },
     { id: 'zone1', label: 'โซน 1', pin: 'D6 / GPIO12', icon: '🌿' },
-    { id: 'lighthome', label: 'ไฟบ้าน', pin: 'D7 / GPIO13', icon: '⌂' },
+    // Display label changed to Zone 2; keep the legacy id/topic for firmware compatibility.
+    { id: 'lighthome', label: 'โซน 2', pin: 'D7 / GPIO13', icon: '🌿' },
     { id: 'lightsala', label: 'ไฟศาลา', pin: 'D8 / GPIO15', icon: '✦' }
   ],
   // Coarse regional forecast reference only; never use the farm's exact position.

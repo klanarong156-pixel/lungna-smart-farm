@@ -25,12 +25,12 @@ function loadScript(src) {
 
 const dashboardScripts = [
   'https://unpkg.com/mqtt@5.14.1/dist/mqtt.min.js',
-  './js/config.js?v=2.2.0',
+  './js/config.js?v=2.3.0',
   './js/state.js?v=2.1.0',
   './js/mqtt.js?v=2.3.0',
   './js/command-flow.js?v=2.0.0',
   './js/sensor-alerts.js?v=2.0.0',
-  './js/app.js?v=3.4.0'
+  './js/app.js?v=3.5.0'
 ];
 
 async function startGuestDashboard() {
