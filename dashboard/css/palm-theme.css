@@ -1,0 +1,133 @@
+/* Smart Oil Palm Farm visual system
+   Presentation-only layer: MQTT, state hooks and command controls remain untouched. */
+:root {
+  color-scheme: light;
+  --palm-ink: #18352a;
+  --palm-muted: #6f8174;
+  --palm-green: #1f7047;
+  --palm-green-deep: #12452f;
+  --palm-lime: #9ecb71;
+  --palm-sage: #eaf3e6;
+  --palm-sand: #f7f4ea;
+  --palm-line: #dce8d9;
+  --palm-surface: rgba(255,255,255,.91);
+  --palm-shadow: 0 12px 32px rgba(33, 76, 45, .10);
+}
+html { background: #eef4ec; }
+body {
+  color: var(--palm-ink);
+  background:
+    radial-gradient(circle at 88% 4%, rgba(158,203,113,.22), transparent 26rem),
+    radial-gradient(circle at 7% 78%, rgba(211,232,201,.38), transparent 30rem),
+    linear-gradient(135deg, #f5f8f2 0%, #edf5ea 52%, #f8f5eb 100%);
+}
+.app-shell { background: transparent; }
+.topbar {
+  background: rgba(250,253,248,.86);
+  border-color: rgba(205,222,204,.9);
+  box-shadow: 0 5px 22px rgba(34,77,45,.07);
+  backdrop-filter: blur(18px);
+}
+.topbar-brand b { color: var(--palm-green-deep); }
+.topbar-brand small { color: var(--palm-green); letter-spacing: .4px; }
+.connection-pill { background: rgba(255,255,255,.88); border-color: var(--palm-line); color: var(--palm-green-deep); }
+.guest-banner { background: rgba(238,248,234,.88); border-color: var(--palm-line); color: #607868; }
+.guest-banner b { color: var(--palm-green); }
+.sidebar {
+  background: linear-gradient(165deg, #135237 0%, #1a6a45 58%, #0d4431 100%);
+  box-shadow: 7px 0 25px rgba(20,72,42,.13);
+}
+.sidebar-brand { border-color: rgba(255,255,255,.18); }
+.sidebar-brand small { color: #c7e4c1; }
+.sidebar-nav button { color: #d9efda; }
+.sidebar-nav button.active { background: linear-gradient(100deg, #9bcf72, #54a95d); color: #113c29; box-shadow: 0 7px 17px rgba(4,45,25,.25); }
+.sidebar-nav button:hover { background: rgba(255,255,255,.13); }
+.page h1, .ops-page-heading h1 { color: var(--palm-green-deep); }
+.page h2, .card h2, .card h3, .ops-section-head h2 { color: var(--palm-ink); }
+.eyebrow { color: #428054; }
+.card, .finance-item {
+  border-color: var(--palm-line);
+  background: var(--palm-surface);
+  box-shadow: var(--palm-shadow);
+  backdrop-filter: blur(10px);
+}
+.button.primary { background: var(--palm-green-deep); border-color: var(--palm-green-deep); }
+.button.primary:hover { background: var(--palm-green); }
+.button.secondary { background: #eef6eb; border-color: #d2e4d0; color: var(--palm-green-deep); }
+
+.page-home .ops-home-hero {
+  min-height: 220px;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid rgba(180,211,172,.78);
+  border-left: 5px solid #68a85c;
+  border-radius: 26px;
+  background:
+    linear-gradient(90deg, rgba(245,252,240,.96) 0%, rgba(245,252,240,.82) 47%, rgba(245,252,240,.30) 100%),
+    url('../assets/illustrations/farm-landscape.webp') center 74% / cover no-repeat;
+  box-shadow: 0 18px 44px rgba(35,82,43,.13);
+}
+.ops-home-hero h1 { color: var(--palm-green-deep); font-size: clamp(28px, 4vw, 43px); letter-spacing: -.7px; }
+.ops-home-hero .eyebrow { color: #3e7b4b; }
+.ops-home-lead { color: #597461; font-size: 13px; }
+.ops-connection, .ops-meta-chip { background: rgba(255,255,255,.82); border-color: #d4e5d0; color: #376b47; }
+.ops-home-stamp { background: rgba(255,255,255,.80); border-color: #d4e5d0; }
+.ops-home-stamp span { color: #718678; }
+.ops-home-stamp b { color: var(--palm-green-deep); }
+.ops-health-section { margin-top: 20px; }
+.ops-health-tile {
+  min-height: 124px;
+  border-color: var(--palm-line);
+  background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(245,250,242,.92));
+  box-shadow: 0 7px 20px rgba(37,78,46,.07);
+}
+.ops-health-icon, .ops-panel-mark, .ops-device-icon { background: var(--palm-sage); color: var(--palm-green); }
+.ops-health-label { color: #819386; }
+.ops-health-value { color: var(--palm-ink); }
+.ops-health-meta { color: var(--palm-muted); }
+.ops-health-tile[data-state="online"] { border-color: #b9dcb7; background: #f2fbf0; }
+.ops-health-tile[data-state="warning"] { border-color: #e9d7aa; background: #fffaf0; }
+.ops-health-tile[data-state="danger"], .ops-health-tile[data-state="offline"] { border-color: #edc8c0; background: #fff6f3; }
+.page-home .ops-home-alert { background: #fffaf0; border-color: #ecd9aa; color: #826323; }
+.page-home .home-climate-strip.ops-live-panel,
+.page-home .ops-water-card,
+.page-home .ops-equipment-card,
+.page-home .ops-insight-card,
+.home-trend-panel { border-color: var(--palm-line); background: var(--palm-surface); box-shadow: var(--palm-shadow); }
+.ops-climate-value, .ops-climate-value.climate-temperature, .ops-climate-value.climate-humidity, .ops-climate-value.climate-controller {
+  border-color: #dfeadd; background: #f7fbf5;
+}
+.ops-climate-value strong { color: var(--palm-green-deep); }
+.ops-climate-value small, .ops-local-note { color: #839387; }
+.ops-water-card { background: linear-gradient(145deg, rgba(255,255,255,.95), rgba(238,248,235,.92)) !important; }
+.ops-water-facts > div, .ops-equipment-card .home-device-row { border-color: #dfeadd; background: #f7fbf5; }
+.ops-water-facts span, .home-device-copy small { color: #7c8e80; }
+.ops-water-facts b, .home-device-copy > span { color: #355d40; }
+.ops-equipment-card .home-device-row:nth-child(2) { background: #f4f9fc; }
+.ops-equipment-card .home-device-row:nth-child(3) { background: #fff9f0; }
+.ops-equipment-card .home-device-row:nth-child(4) { background: #f8f5fc; }
+.home-device-dot { background: #b7c5b7; }
+.ops-equipment-card .home-device-row[data-state="on"] .home-device-dot { background: #2e9d55; }
+.relay-source-note, .home-trend-note { color: #7e8f80; }
+
+.page-water .water-status-strip, .page-water .relay-panel, .page-water .schedule-panel,
+.page-devices .ops-device-card, .page-system .system-step, .page-system .settings-shortcut {
+  border-color: var(--palm-line); background: var(--palm-surface); box-shadow: var(--palm-shadow);
+}
+.page-water .mode-switch-bar, .page-water .schedule-slot { border-color: #dfeadd; background: #f7fbf5; }
+.page-water .relay-list .relay-card { border-color: #e1ebe0; background: transparent; }
+.page-water .relay-switch[data-state="on"] { background: var(--palm-green); border-color: var(--palm-green); }
+.page-water .water-safety-note { background: #fffaf0; border-color: #ecd9aa; color: #7a612b; }
+.ops-device-metric { border-color: #e0ebe0; background: #f7fbf5; }
+.ops-device-metric b { color: #355b40; }
+
+.bottom-nav { background: rgba(255,255,255,.90); border-color: var(--palm-line); }
+.bottom-nav button.active { background: #e9f5e7; color: var(--palm-green-deep); }
+.toast { background: var(--palm-green-deep); }
+@media (max-width: 759px) {
+  .page-home .ops-home-hero { min-height: 145px; padding: 18px 15px; background-position: center 76%; }
+  .ops-home-hero h1 { font-size: 24px; }
+  .ops-home-lead { font-size: 10px; }
+  .ops-home-stamp { background: rgba(255,255,255,.82); }
+  .ops-health-tile { min-height: 100px; }
+}
+@media (prefers-reduced-motion: reduce) { .ops-health-tile:hover { transform: none; } }
